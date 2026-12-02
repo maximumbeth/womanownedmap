@@ -414,7 +414,7 @@ function viewHome(){
    '</div></div></div></div></section><div class="wo-in">';
 
   h+='<section class="wo-sec">'+sechead("Browse by type","What are you looking for?")+'<div class="wo-cols">'+PLACE_CATS.map(function(k){
-      var n=DATA.filter(function(r){return r.category===k && r.listing_type!=="Online";}).length;
+      var n=DATA.filter(function(r){return k==="Tours and activities" ? (r.listing_type!=="Online" && isTourish(r)) : (r.category===k && r.listing_type!=="Online" && !isTourish(r));}).length;
       return '<button class="wo-col" type="button" data-cat="'+esc(k)+'" style="--cc:'+CATS[k].c+'"><i>'+ico(CATS[k].i,"")+'</i><b>'+esc(CATS[k].short)+'</b><span>'+n.toLocaleString()+' places</span></button>';
     }).join("")+'</div></section>';
   var pins=DATA.filter(function(r){return geo(r) && r.listing_type!=="Online";}).length;
