@@ -39,9 +39,11 @@ var CATS = {
   "Communities":         {c:"var(--c-online)",i:"people",  short:"Communities"}
 };
 var PLACE_CATS = ["Stays","Food and drink","Shops","Things to do","Wellness and beauty","Tours and activities"];
+/* Tours live in one tab: tour-type listings plus any non-online listing filed under Tours or Experiences. */
+function isTourish(r){ return r.listing_type==="Tour" || r.category==="Tours and activities" || r.category==="Experiences"; }
 var TYPES = [
-  {id:"places", label:"Places", test:function(r){return r.listing_type==="Place";}},
-  {id:"tours", label:"Tours and experiences", test:function(r){return r.listing_type==="Tour" || r.category==="Experiences";}},
+  {id:"places", label:"Places", test:function(r){return r.listing_type==="Place" && !isTourish(r);}},
+  {id:"tours", label:"Tours and experiences", test:function(r){return r.listing_type!=="Online" && isTourish(r);}},
   {id:"trips", label:"Trip companies", test:function(r){return r.listing_type==="Online" && r.category==="Trip companies";}},
   {id:"planners", label:"Planners", test:function(r){return r.listing_type==="Online" && r.category==="Planners";}},
   {id:"products", label:"Products", test:function(r){return r.listing_type==="Online" && r.category==="Products";}},
@@ -504,7 +506,7 @@ function nearest(rows,n){ rows.forEach(function(r){ r._d=geo(r)?km(S.me.lat,S.me
 function viewBrowse(){
   var t=curType(), bq=norm(S.q).split(/\s+/).filter(Boolean);
   var rows=filteredBrowse(), pool=DATA.filter(t.test);
-  var cats=PLACE_CATS.filter(function(k){return S.type==="places" && pool.some(function(r){return r.category===k;});});
+  var cats=PLACE_CATS.filter(function(k){return S.type==="places" && k!=="Tours and activities" && pool.some(function(r){return r.category===k;});});
   var badges={}; pool.forEach(function(r){r.badgeList.forEach(function(b){badges[b]=1;});});
   var h='<div class="wo-in"><header class="wo-browsehead"><span class="wo-eyebrow">The index</span><h1>Every woman-owned place, <em class="t">in one search</em></h1></header>'+
    '<div class="wo-toolbar"><div class="wo-toolrow"><label class="wo-search">'+ico("search")+'<input id="wo-bq" type="search" value="'+esc(S.q)+'" placeholder="Search name, city, country or type" aria-label="Search the directory"></label>'+
@@ -1095,7 +1097,7 @@ root.addEventListener("click",function(e){
   if (d.open){ e.preventDefault(); openDetail(d.open); return; }
   if (d.go!==undefined){ e.preventDefault(); go(d.go); return; }
   if (d.city){ e.preventDefault(); if (C.siteMode && CITYLIST.some(function(c){return c.slug===d.city;})){ location.href="/"+d.city+"/"; return; } go("city-"+d.city); return; }
-  if (d.cat){ e.preventDefault(); S.type="places"; S.cats={}; S.cats[d.cat]=true; S.q=""; S.shown=24; go("browse"); return; }
+  if (d.cat){ e.preventDefault(); S.cats={}; if (d.cat==="Tours and activities"){ S.type="tours"; } else { S.type="places"; S.cats[d.cat]=true; } S.q=""; S.shown=24; go("browse"); return; }
   if (d.type){ e.preventDefault(); S.type=d.type; S.cats={}; S.badges={}; S.shown=24; if(S.view==="browse") render(); else go("browse"); return; }
   if (d.dealtype){ S.dealtype=d.dealtype; render(); return; }
   if (d.fcat){ S.cats[d.fcat]=!S.cats[d.fcat]; S.shown=24; render(); return; }
