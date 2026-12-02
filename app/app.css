@@ -748,3 +748,15 @@
 #wo-app .wo-addhost b{color:var(--ink)}
 #wo-app .wo-addupd{font-size:13px}
 @media (max-width:900px){#wo-app .wo-mapgrid{grid-template-columns:1fr}}
+/* creator articles */
+#wo-app .wo-arts{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}
+#wo-app .wo-art{display:flex;flex-direction:column;gap:6px;background:#fff;border-radius:16px;padding:18px 18px 16px;box-shadow:var(--shadow);text-decoration:none;color:var(--ink);border-top:4px solid var(--rose)}
+#wo-app .wo-art b{font-family:var(--display);font-weight:400;font-size:19px;line-height:1.25}
+#wo-app .wo-art .by{font-size:13px;color:var(--rose)}
+#wo-app .wo-art .sum{font-size:14px;color:var(--muted);display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
+#wo-app .wo-art .go{margin-top:auto;font-size:13px;font-weight:700;color:var(--teal-deep);display:inline-flex;gap:4px;align-items:center}
+#wo-app .wo-art .go .wo-ico{width:13px;height:13px}
+#wo-app .wo-artsplace{display:grid;gap:10px;margin:6px 0}
+#wo-app .wo-artsplace .wo-art{box-shadow:none;border:1px solid var(--line);border-top:4px solid var(--rose);padding:14px}
+@media (max-width:900px){#wo-app .wo-arts{grid-template-columns:1fr}}
+.st-arts{list-style:none;padding:0;display:grid;gap:10px}.st-art span{color:#8a5a6b;font-size:14px}.st-art p{margin:2px 0 0;font-size:14px}

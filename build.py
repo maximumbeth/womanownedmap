@@ -43,6 +43,32 @@ def rows_from(text):
     return [{k.strip(): (v or "").strip() for k, v in r.items() if k} for r in csv.DictReader(io.StringIO(text))]
 
 
+def load_articles():
+    """Approved creator articles (Public Feed > Articles tab). Never blocks a build."""
+    if "--local" in sys.argv:
+        f = os.path.join(sys.argv[sys.argv.index("--local") + 1], "articles.csv")
+        return rows_from(open(f).read()) if os.path.exists(f) else []
+    try:
+        cfg = open(os.path.join(ROOT, "app", "config.js")).read()
+        m = re.search(r'articlesCsvUrl:\s*"([^"]+)"', cfg)
+        if not m:
+            return []
+        rows = rows_from(fetch(m.group(1)))
+        rows = [r for r in rows if re.match(r"https?://", r.get("url", "")) and r.get("title")]
+        print("Creator articles: %d" % len(rows))
+        return rows
+    except Exception as ex:
+        print("Creator articles skipped: %s" % ex)
+        return []
+
+
+def art_item(a):
+    by = a.get("creator_name") or a.get("creator_handle") or ""
+    return ('<li class="st-art"><a href="%s" rel="noopener">%s</a>%s%s</li>'
+            % (e(a["url"]), e(a["title"]), (' <span>by %s</span>' % e(by)) if by else "",
+               ('<p>%s</p>' % e(a["summary"])) if a.get("summary") else ""))
+
+
 def load():
     if "--local" in sys.argv:
         d = sys.argv[sys.argv.index("--local") + 1]
@@ -307,6 +333,13 @@ def main():
         shutil.rmtree(SITE)
     os.makedirs(SITE)
     shutil.copytree(os.path.join(ROOT, "app"), os.path.join(SITE, "assets"))
+    ARTS = load_articles()
+    json.dump([{k: a.get(k, "") for k in ("url", "title", "creator_name", "creator_handle", "creator_site", "city_guide", "listing_ids", "summary")} for a in ARTS],
+              open(os.path.join(SITE, "assets", "articles.json"), "w"), ensure_ascii=False)
+    def arts_for_city(g):
+        return [a for a in ARTS if g in [x.strip() for x in a.get("city_guide", "").split(",")]]
+    def arts_for_place(lid):
+        return [a for a in ARTS if lid in [x.strip() for x in re.split(r"[,\s]+", a.get("listing_ids", "")) if x.strip()]]
     open(os.path.join(SITE, "CNAME"), "w").write(DOMAIN.split("//")[1] + "\n")
     urls = []
 
@@ -368,6 +401,9 @@ def main():
                 % (e(place_name), e(answer), ('<p class="st-lede">%s</p>' % e(c["intro"])) if c.get("intro") else "")]
         for label, items in sorted(counts.items(), key=lambda kv: -len(kv[1])):
             body.append('<section><h2>%s in %s</h2><ul class="st-list">%s</ul></section>' % (e(label), e(name), "".join(place_item(r) for r in items)))
+        ca = arts_for_city(g)
+        if ca:
+            body.append('<section><h2>Read before you go: %s by travel creators</h2><ul class="st-arts">%s</ul></section>' % (e(name), "".join(art_item(a) for a in ca[:12])))
         extra = []
         for key, lab in [("getting_there", "Getting there"), ("getting_around", "Getting around"), ("good_to_know", "Good to know")]:
             if c.get(key):
@@ -428,6 +464,9 @@ def main():
             qa.append(("Where is %s?" % r["name"], "%s is in %s%s." % (r["name"], where, (", at " + r["address"]) if r.get("address") else "")))
         if g:
             qa.append(("What other woman-owned places are in %s?" % cname(g), "The Woman-Owned Map lists %d woman-owned places in %s, including %s." % (len(guides[g]), cname(g), ", ".join([x["name"] for x in guides[g] if x is not r][:3]))))
+        pa = arts_for_place(r.get("listing_id", ""))
+        if pa:
+            more = '<section><h2>Read more about %s</h2><ul class="st-arts">%s</ul></section>' % (e(r["name"]), "".join(art_item(a) for a in pa[:6])) + more
         more = '<section class="st-qa"><h2>Quick answers</h2>%s</section>' % "".join("<h3>%s</h3><p>%s</p>" % (e(q), e(a)) for q, a in qa) + more
         trail = [("Woman-Owned Map", "/")] + ([("City guides", "/cities/"), (cname(g), "/%s/" % g)] if g else []) + [(r["name"], u)]
         body = ('<nav class="st-crumbs">%s</nav><article class="st-place"><p class="st-meta">%s</p><h1>%s</h1><p class="st-answer">%s</p>%s%s<dl class="st-facts">%s</dl>%s</article>%s'

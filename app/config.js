@@ -12,6 +12,8 @@ window.WO_CONFIG = {
   joinUrl:        "https://sheswanderful.com/join",
   startHubUrl:    "https://community.sheswanderful.com/",
   featuredIds:    [],                               // optional: 3 listing_id values for the home page fan
+  articlesCsvUrl: "https://docs.google.com/spreadsheets/d/e/2PACX-1vQnOVmiissLzlfl0amuKhbeilgT7rhqCaORcnnmJtj7LtCajLctBVBs9TfsYYWlmmE-buiuWH-Oj3Wy/pub?gid=1275667364&single=true&output=csv",   // Public Feed > Articles tab (approved creator articles)
+  articleFormUrl: "https://docs.google.com/forms/d/e/1FAIpQLSeW3ceuCHqFmRNCuXV7qP1NkP6caQ8dYJmPfuI9LzB6UnhuNQ/viewform",   // Form F: Share your story
   tipsCsvUrl:     "https://docs.google.com/spreadsheets/d/e/2PACX-1vQnOVmiissLzlfl0amuKhbeilgT7rhqCaORcnnmJtj7LtCajLctBVBs9TfsYYWlmmE-buiuWH-Oj3Wy/pub?gid=430275644&single=true&output=csv",             // Public Feed > Tips tab, published as CSV
   tipFormPrefill: "",    // from the Setup tab (contains LISTING_ID)
   listEndpoint:   "https://script.google.com/macros/s/AKfycbywpMP028hgHHGS-m61rqopUukCL5gWDYYLDsM_3VPNsIo8HLwqJB36GNfCSraduQLX/exec",// Apps Script web app URL (Deploy > Web app)

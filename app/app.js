@@ -724,6 +724,7 @@ function viewCity(){
   });
   h+='</div></div>';
   h+=cityKnow(g,c);
+  h+='<div id="wo-arts" data-city="'+esc(g)+'"></div>';
   h+='<div id="wo-stories" data-city="'+esc(g)+'"></div>';
   h+='<p class="wo-partnerline">'+ico("globe")+'<span>Work with '+esc(cityName(g))+'\u2019s tourism board? <a href="'+esc(partnersUrl())+'">Partner with Wanderful</a> to tell the stories of its women-owned businesses.</span></p>';
   var others=CITYLIST.filter(function(x){return x.slug!==g;}).slice(0,8);
@@ -831,6 +832,7 @@ function openDetail(id){
    (r.short_description?'<p style="font-size:17px">'+esc(r.short_description)+'</p>':'')+
    (r.why_visit?'<p><b>Don\u2019t miss:</b> '+esc(r.why_visit)+'</p>':'')+
    (r.isMember&&r.member_bio?'<div class="wo-info"><p>'+esc(r.member_bio)+'</p></div>':'')+
+   '<div id="wo-arts-place" data-id="'+esc(r.listing_id)+'"></div>'+
    '<div class="acts">'+(r.listing_type==="Place"?'<a class="wo-btn wo-pri" href="'+esc(gdir(r))+'" target="_blank" rel="noopener">'+ico("near")+' Directions</a><a class="wo-btn" href="'+esc(gmaps(r))+'" target="_blank" rel="noopener">Hours and reviews on Google Maps</a>':'')+
      (r.website?'<a class="wo-btn'+(r.listing_type!=="Place"?' wo-pri':'')+'" href="'+esc(url(r.website))+'" target="_blank" rel="noopener">Website '+ico("ext")+'</a>':'')+
      (r.instagram?'<a class="wo-btn" href="'+esc(url(/instagram/.test(r.instagram)?r.instagram:"instagram.com/"+r.instagram.replace("@","")))+'" target="_blank" rel="noopener">Instagram</a>':'')+
@@ -843,7 +845,7 @@ function openDetail(id){
    tipsBlock(r)+
    (near.length?'<div style="display:grid;gap:8px"><span class="wo-eyebrow">Woman-owned nearby</span>'+near.map(function(x){x._d=x._n; var hold=S.me; S.me=S.me||{}; var out=row(x); S.me=hold; return out;}).join("")+'</div>':'')+
    (r.city_guide&&CITYLIST.some(function(c){return c.slug===r.city_guide;})&&S.view!=="city"?'<button class="wo-btn" type="button" data-city="'+esc(r.city_guide)+'">'+ico("city")+' Open the '+esc(cityName(r.city_guide))+' guide</button>':'')+
-   '<p class="wo-small">Hours and reviews come from Google Maps.</p>'+(C.updateUrl&&r.listing_type!=="Online"||C.updateUrl?'<p class="wo-small wo-claim">'+ico("user")+' <span>Own this business? <a href="'+esc(C.updateUrl)+'" target="_blank" rel="noopener">Update your listing</a> to add photos, your name and a deal for Wanderful members.</span></p>':'')+reportBlock(r)+'</div>';
+   '<p class="wo-small">Hours and reviews come from Google Maps.</p>'+(C.updateUrl&&r.listing_type!=="Online"||C.updateUrl?'<p class="wo-small wo-claim">'+ico("user")+' <span>Own this business? <a href="'+esc(C.updateUrl)+'" target="_blank" rel="noopener">Update your listing</a> to add photos, your name and a deal for Wanderful members.</span></p>':'')+reportBlock(r)+'</div>'; loadArts(); fillArts();
   sh.hidden=false; sc.hidden=false; lift(true); sh.scrollTop=0;
   requestAnimationFrame(function(){sh.classList.add("on"); sc.classList.add("on");});
   sheetFrom=document.activeElement; setTimeout(function(){var b=sh.querySelector("[data-close]"); if(b) b.focus();},260);
@@ -968,6 +970,24 @@ function tripsBand(){
     '</div></section>';
 }
 /* ---------- stories from Siren and the Wanderful blog (via the script, cached 3 hours) ---------- */
+var ARTS=null;
+function loadArts(){
+  if (ARTS!==null) return; ARTS=[];
+  fetch("/assets/articles.json?v="+Math.floor(Date.now()/36e5)).then(function(r){return r.json();}).then(function(d){ ARTS=Array.isArray(d)?d:[]; fillArts(); }).catch(function(){});
+}
+function artCard(a){
+  var by=a.creator_name||a.creator_handle||"";
+  return '<a class="wo-art" href="'+esc(a.url)+'" target="_blank" rel="noopener"><b>'+esc(a.title)+'</b>'+(by?'<span class="by">by '+esc(by)+'</span>':'')+(a.summary?'<span class="sum">'+esc(a.summary)+'</span>':'')+'<span class="go">Read '+ico("ext")+'</span></a>';
+}
+function fillArts(){
+  if (!ARTS||!ARTS.length) return;
+  var cb=document.getElementById("wo-arts");
+  if (cb){ var g=cb.getAttribute("data-city"), list=ARTS.filter(function(a){ return (a.city_guide||"").split(",").map(function(x){return x.trim();}).indexOf(g)>=0; }).slice(0,9);
+    if (list.length) cb.innerHTML='<section class="wo-sec">'+sechead("From travel creators","Read before you go","Stories by travel creators about woman-owned places in "+esc(cityName(g))+".",(C.articleFormUrl?'<a class="wo-arrowlink" href="'+esc(C.articleFormUrl)+'" target="_blank" rel="noopener">Share your story \u2192</a>':''))+'<div class="wo-arts">'+list.map(artCard).join("")+'</div></section>'; }
+  var pb=document.getElementById("wo-arts-place");
+  if (pb){ var id=pb.getAttribute("data-id"), pl=ARTS.filter(function(a){ return (a.listing_ids||"").split(/[,\s]+/).indexOf(id)>=0; }).slice(0,4);
+    if (pl.length) pb.innerHTML='<div class="wo-artsplace"><span class="wo-eyebrow">Read more</span>'+pl.map(artCard).join("")+'</div>'; }
+}
 var STORIES=null;
 function loadStories(){
   if (STORIES!==null || !C.listEndpoint || /^PASTE_/.test(C.listEndpoint)) return;
@@ -1064,6 +1084,7 @@ function render(scroll){
   if (S.view==="home"){ drawHomeMap(); var sc=document.getElementById("wo-spotcard"), sr=sc&&BYID[sc.getAttribute("data-open")]; if (sr && useG(sr)) fillGPhoto(sc, sr); }
   if (S.view==="city") drawCityMap();
   if (S.view==="home"||S.view==="city"){ loadStories(); fillStories(); }
+  loadArts(); fillArts();
   var sort=document.getElementById("wo-sort"); if(sort) sort.value=S.sort;
   watchPhotos();
   if (scroll && root.getBoundingClientRect().top<0) root.scrollIntoView({behavior:"auto",block:"start"});
