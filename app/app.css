@@ -691,3 +691,37 @@
 
 #wo-app .wo-newsband{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:16px 32px;background:var(--nav-bg);color:#fff;border-radius:22px;padding:28px 32px}
 #wo-app .wo-newsband h3{color:#fff;font-size:24px;margin:6px 0}#wo-app .wo-newsband p{color:#C8DDE2;max-width:560px}#wo-app .wo-newsband .wo-eyebrow{color:var(--accent-hi);display:inline-flex;gap:6px;align-items:center}
+
+/* ---------- home page rhythm (Dec 2026) ---------- */
+/* newsletter band: dark ink so the white text is readable in every palette */
+#wo-app .wo-newsband{background:var(--night,#0D2B32);color:#fff}
+#wo-app[data-palette="classic"] .wo-newsband{background:#0D2B32}
+#wo-app .wo-newsband h3{color:#fff}
+#wo-app .wo-newsband p{color:#D3E6EA}
+#wo-app .wo-newsband .wo-eyebrow{color:#F6A3B8}
+#wo-app .wo-newsband .wo-btn.wo-pri{background:#fff;color:#0D2B32;border-color:#fff}
+#wo-app .wo-newsband .wo-btn.wo-pri:hover{background:#F6A3B8;border-color:#F6A3B8}
+/* member deals band in warm cream */
+#wo-app .wo-band.wo-cream,#wo-app[data-palette="classic"] .wo-band.wo-cream{background:var(--cream);--nfg:var(--ink);--nmut:var(--muted)}
+#wo-app .wo-band.wo-cream h2,#wo-app .wo-band.wo-cream .wo-sechead p{color:var(--ink)}
+#wo-app .wo-band.wo-cream .wo-eyebrow,#wo-app[data-palette="classic"] .wo-band.wo-cream .wo-eyebrow{color:var(--gold)}
+#wo-app .wo-band.wo-cream .wo-arrow{background:#fff;color:var(--ink);border-color:var(--cream-line)}
+/* eat and drink: numbered menu list instead of another row of cards */
+#wo-app .wo-menu{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:0 28px;border-top:2px solid var(--ink)}
+#wo-app .wo-mini{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:14px;align-items:start;padding:16px 2px;border-bottom:1px solid var(--line);cursor:pointer;text-align:left}
+#wo-app .wo-mini:hover b{text-decoration:underline;text-decoration-color:var(--cc);text-underline-offset:3px}
+#wo-app .wo-minitag{font-family:var(--mono,ui-monospace,monospace);font-size:13px;color:var(--cc);letter-spacing:.06em;padding-top:4px;min-width:2.2em}
+#wo-app .wo-minibody b{font-family:var(--display);font-weight:400;font-size:20px;line-height:1.2;display:block;color:var(--ink)}
+#wo-app .wo-minibody .where{display:block;font-size:13px;color:var(--muted);margin-top:2px}
+#wo-app .wo-minibody .owner{display:flex;align-items:center;gap:5px;font-size:13px;color:var(--rose);margin-top:4px}
+#wo-app .wo-minibody .owner .wo-ico{width:13px;height:13px}
+#wo-app .wo-minibody p{font-size:14px;color:var(--muted);margin:6px 0 0;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+/* just added: side heading plus a dated two-column list on soft teal */
+#wo-app .wo-fresh{margin-top:56px;display:grid;grid-template-columns:minmax(0,300px) minmax(0,1fr);gap:24px 40px;background:var(--teal-wash);border-radius:28px;padding:36px 36px 24px}
+#wo-app .wo-freshhead h2{margin:6px 0 8px;font-size:clamp(28px,3.2vw,40px)}
+#wo-app .wo-freshhead p{color:var(--muted)}
+#wo-app .wo-freshlist{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 28px}
+#wo-app .wo-fresh .wo-mini{border-bottom-color:rgba(1,111,128,.18)}
+#wo-app .wo-fresh .wo-minitag{color:var(--teal-deep);background:#fff;border-radius:999px;padding:3px 9px;font-size:11.5px;text-transform:uppercase;white-space:nowrap;min-width:0;margin-top:2px}
+@media (max-width:900px){#wo-app .wo-menu{grid-template-columns:repeat(2,minmax(0,1fr))}#wo-app .wo-fresh{grid-template-columns:1fr}}
+@media (max-width:640px){#wo-app .wo-menu,#wo-app .wo-freshlist{grid-template-columns:1fr}#wo-app .wo-fresh{padding:24px 18px 12px;border-radius:18px}}

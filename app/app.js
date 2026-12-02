@@ -321,6 +321,15 @@ function row(r, extra){
   return '<div class="wo-row" data-open="'+esc(r.listing_id)+'" role="button" tabindex="0">'+stamp(r,{nopm:1})+
     '<div style="min-width:0"><b>'+esc(r.name)+'</b><span>'+esc(cat(r).short)+' \u00b7 '+esc(where(r))+(r._d!=null&&S.me&&isFinite(r._d)?' \u00b7 '+fmtDist(r._d):'')+'</span></div>'+(extra||heart(r).replace("wo-heart","wo-heart wo-inl"))+'</div>';
 }
+function photoFirst(a){ return a.slice().sort(function(x,y){ return ((y.photo_url?1:0)-(x.photo_url?1:0)); }); }
+function fmtAdded(d){ var t=new Date(d+"T12:00:00"); return isNaN(t)?"New":t.toLocaleDateString(undefined,{month:"short",day:"numeric"}); }
+function miniRow(r, tag){
+  var c=cat(r);
+  return '<div class="wo-mini" style="--cc:'+c.c+'" data-open="'+esc(r.listing_id)+'" role="button" tabindex="0"><span class="wo-minitag">'+esc(tag)+'</span>'+
+    '<div class="wo-minibody"><b>'+esc(r.name)+'</b><span class="where">'+esc(c.short)+' \u00b7 '+esc(where(r))+'</span>'+
+    (r.founder?'<span class="owner">'+ico("user")+esc(r.founder)+'</span>':'')+
+    (r.short_description?'<p>'+esc(r.short_description)+'</p>':'')+'</div>'+heart(r).replace("wo-heart","wo-heart wo-inl")+'</div>';
+}
 function carousel(id, rows){
   return '<div class="wo-car"><div class="wo-track" id="'+id+'">'+rows.map(card).join("")+'</div></div>';
 }
@@ -429,18 +438,19 @@ function viewHome(){
   h+='<section class="wo-sec">'+sechead("City guides","Pick a city, see who runs it","Each guide starts with walking tours and local tips, then the places to eat, shop and stay.",'<div class="wo-headright"><button class="wo-arrowlink" type="button" data-go="cities">All '+CITYLIST.length+' city guides \u2192</button>'+arrows("wo-c-cities")+'</div>')+
      '<div class="wo-car"><div class="wo-track" id="wo-c-cities">'+CITYLIST.slice(0,12).map(citycard).join("")+'</div></div></section></div>';
 
-  h+='<section class="wo-band"><div class="wo-in">'+sechead("Places to stay","Sleep somewhere a woman built","Boutique hotels, inns, hostels and farm stays, from Puerto Rico to Panama.",arrows("wo-c-stays"))+carousel("wo-c-stays",stays.slice(0,16))+'</div></section>';
-
-  h+='<div class="wo-in"><section class="wo-sec">'+sechead("Eat and drink","Eat your way around","Bakeries, chef-owned restaurants, cideries and coffee. A new mix every day.",arrows("wo-c-food"))+carousel("wo-c-food",food)+'</section>';
-  h+='<section class="wo-sec">'+sechead("Just added","Recently added","The newest woman-owned businesses on the map.",arrows("wo-c-new"))+carousel("wo-c-new",recent)+'</section>';
-  if (deals.length) h+='<section class="wo-sec">'+sechead("Member deals","Deals for Wanderful members","Every business marked Member deal has an offer for Wanderful members. Codes live in the member community.",arrows("wo-c-deals"))+carousel("wo-c-deals",deals.slice(0,16))+'</section>';
-
+  if (deals.length) h+='<section class="wo-band wo-cream"><div class="wo-in">'+sechead("Member deals","Deals for Wanderful members","Every business marked Member deal has an offer for Wanderful members. Codes live in the member community.",arrows("wo-c-deals"))+carousel("wo-c-deals",photoFirst(deals).slice(0,16))+'</div></section>';
+  h+='<div class="wo-in">';
   h+='<section class="wo-sec">'+sechead("Beyond the map","Plan the whole trip with women","Tour operators, trip companies, travel planners, products and communities, all founded by women.")+'<div class="wo-tiles">'+
      TYPES.slice(1).map(function(t){var n=DATA.filter(t.test).length, k={tours:"Tours and activities",trips:"Trip companies",planners:"Planners",products:"Products",communities:"Communities"}[t.id];
        var sub={tours:"Walking tours, food tours and cooking classes led by women.",trips:"Small-group and women-only trips, many with set departures.",planners:"Advisors and planners who build the trip for you.",products:"Bags, apparel and travel gear from women-owned brands.",communities:"Groups and nonprofits for women who travel."}[t.id];
        return '<button class="wo-tile" type="button" data-type="'+t.id+'" style="--cc:'+CATS[k].c+'"><em>'+n+' listings</em><b>'+esc(t.label)+'</b><span>'+sub+'</span></button>';}).join("")+
      (C.tripsDirectoryUrl?'<a class="wo-tile" href="'+esc(C.tripsDirectoryUrl)+'" style="--cc:var(--c-stays);text-decoration:none;color:inherit"><em>Dated trips</em><b>Woman-owned trips</b><span>Group trips with dates and member savings.</span></a>':'')+
      '</div></section>';
+
+  h+='</div><section class="wo-band"><div class="wo-in">'+sechead("Places to stay","Sleep somewhere a woman built","Boutique hotels, inns, hostels and farm stays, from Puerto Rico to Panama.",arrows("wo-c-stays"))+carousel("wo-c-stays",photoFirst(stays).slice(0,16))+'</div></section>';
+
+  h+='<div class="wo-in"><section class="wo-sec">'+sechead("Eat and drink","Eat your way around","Bakeries, chef-owned restaurants, cideries and coffee. A new mix every day.",'<button class="wo-arrowlink" type="button" data-cat="Food and drink">All food and drink \u2192</button>')+'<div class="wo-menu">'+food.slice(0,9).map(function(r,i){return miniRow(r,('0'+(i+1)).slice(-2));}).join("")+'</div></section>';
+  h+='<section class="wo-sec wo-fresh"><div class="wo-freshhead"><span class="wo-eyebrow">Just added</span><h2>Fresh on the map</h2><p>The newest woman-owned businesses, added by owners, travelers and our team.</p></div><div class="wo-freshlist">'+recent.slice(0,8).map(function(r){return miniRow(r,fmtAdded(r.date_added));}).join("")+'</div></section>';
 
   var col=comm().length>4?comm().slice(2,5):comm().slice(-3), img=function(x,cl){ return x?'<img class="'+cl+'" src="'+x.src+'" alt="'+esc(x.alt)+'" loading="lazy">':''; };
   if (col.length) h+='<section class="wo-sec wo-people"><div class="wo-collage">'+img(col[0],'a')+img(col[1],'b')+img(col[2],'c')+'</div>'+
@@ -460,7 +470,7 @@ function viewHome(){
      '<div class="m"><span class="wo-eyebrow">Entrepreneur members</span><h3>Become a Member Host</h3><ul><li>Large card with your headshot and story</li><li>Member Host badge and top placement</li><li>Featured as Place of the week and in our newsletter</li></ul><div class="wo-quick">'+
        (C.joinUrl?'<a class="wo-btn wo-pri" href="'+esc(C.joinUrl)+'" target="_blank" rel="noopener">Become a member</a>':'')+(C.updateUrl?'<a class="wo-btn wo-ghost" href="'+esc(C.updateUrl)+'" target="_blank" rel="noopener">Update a listing</a>':'')+'</div></div></div></section></div>';
 
-  h+=partnersBand();
+  h+='<div class="wo-in">'+partnersBand();
   var FAQ=[
     ["What is this?","Woman-Owned by Wanderful is a free directory of women-owned places to visit: hotels, cafes, restaurants, shops, bookstores, breweries, wellness spaces and walking tours, plus women-founded trip companies, planners and brands. Search a city, save the places you love, and turn your list into a route."],
     ["Why does it exist?","Where you spend money on a trip matters. Women own a growing share of small businesses but still get a fraction of the attention and funding. Wanderful has connected women who travel since 2009, and this directory makes it easy to put travel spending behind the women building places worth visiting."],
@@ -470,7 +480,7 @@ function viewHome(){
     ["Something is wrong or a place closed. What do I do?","Open the place and tap Report a problem. Our team checks every report and updates the listing, usually within a few days."],
     ["Can I share my photos?","Yes, please. Open any place and add a photo with your tip. Our team looks at every photo before it appears."]];
   if (C.newsletterUrl) h+='<section class="wo-sec"><div class="wo-newsband"><div><span class="wo-eyebrow">'+ico("mail")+' Newsletter</span><h3>Get new woman-owned places in your inbox</h3><p>New places, member deals, trips and stories from the Wanderful community. Free, unsubscribe any time.</p></div><a class="wo-btn wo-pri" href="'+esc(C.newsletterUrl)+'" target="_blank" rel="noopener">Subscribe free</a></div></section>';
-  h+='<section class="wo-sec">'+sechead("Questions","Good to know")+'<div class="wo-faq">'+FAQ.map(function(q){return '<details><summary>'+esc(q[0])+'</summary><p>'+esc(q[1])+'</p></details>';}).join("")+'</div><p class="wo-small" style="margin-top:14px"><a href="/about/#faq">More questions on our About page</a></p></section>';
+  h+='<section class="wo-sec">'+sechead("Questions","Good to know")+'<div class="wo-faq">'+FAQ.map(function(q){return '<details><summary>'+esc(q[0])+'</summary><p>'+esc(q[1])+'</p></details>';}).join("")+'</div><p class="wo-small" style="margin-top:14px"><a href="/about/#faq">More questions on our About page</a></p></section></div>';
   return h;
 }
 
