@@ -513,19 +513,21 @@ def main():
     # --- promo kit for listed businesses ---
     # DRAFT COPY: Beth to rewrite in her own words.
     def dl(src, label, note):
-        return ('<li class="ab-card"><img src="/assets/promo/%s" alt="%s" loading="lazy" style="width:100%%;border-radius:12px;margin-bottom:12px">'
-                '<h3>%s</h3><p>%s</p><p class="ab-links"><a class="ab-btn" href="/assets/promo/%s" download>Download</a></p></li>' % (src, e(label), e(label), e(note), src))
+        return ('<li class="ab-card"><img src="/assets/promo/%s" alt="%s" loading="lazy" style="width:100%%;border-radius:12px;margin-bottom:12px;padding:%s;background:%s">'
+                '<h3>%s</h3><p>%s</p><p class="ab-links"><a class="ab-btn" href="/assets/promo/%s" download>Download</a></p></li>' % (src, e(label), "18px" if "logo" in src else "0", "#0292A9" if "white" in src else ("#fff" if "logo" in src else "transparent"), e(label), e(note), src))
     snippet = ('<a href="https://womanownedmap.com/places/YOUR-LISTING/">'
                '<img src="https://womanownedmap.com/assets/promo/woman-owned-map-badge-dark.png" alt="Find us on the Woman-Owned Map" width="300"></a>')
     pk = ['<div class="ab">',
           '<section class="ab-hero"><div><span class="ab-eyebrow">For businesses on the map</span><h1>You\'re on the Woman-Owned Map. Tell people!</h1>'
-          '<p class="ab-lede">Everything you need to let your customers know they can find you on the Woman-Owned Map: graphics for Instagram and your website, caption ideas and how to tag us. Free to use, no permission needed.</p>'
+          '<p class="ab-lede">Everything you need to let your customers know they can find you on the Woman-Owned Map: graphics for Instagram and your website, our logo, caption ideas and how to tag us on Instagram at @womanownedmap. Free to use, no permission needed.</p>'
           '<p class="ab-links"><a class="ab-btn ab-pri" href="/#browse">Find your listing</a><a class="ab-btn" href="%s">Update your listing</a></p></div></section>' % e(S.get("update_url", "https://docs.google.com/forms/d/e/1FAIpQLSceQhCj2NFf-cEQ9E3Q2FbLwwzrI39sBjwc-qSvUpjUUqoWCw/viewform")),
           '<section class="ab-join"><h2>Graphics</h2><ul class="ab-cards">%s</ul></section>' % "".join([
               dl("woman-owned-map-square.png", "Instagram post", "1080 x 1080. Share it on your feed or in a carousel with photos of your space."),
               dl("woman-owned-map-story.png", "Instagram story", "1080 x 1920. Add a link sticker to your listing."),
               dl("woman-owned-map-badge-dark.png", "Website badge (dark)", "Put it in your website footer or on your About page, linked to your listing."),
               dl("woman-owned-map-badge-light.png", "Website badge (light)", "Same badge for light backgrounds, newsletters and email signatures."),
+              dl("woman-owned-map-logo-teal.png", "Logo (teal)", "The Woman-Owned Map logo on a transparent background, for light designs."),
+              dl("woman-owned-map-logo-white.png", "Logo (white)", "The same logo in white, for dark or photo backgrounds."),
           ]),
           '<section class="ab-split"><div><h2>Caption ideas</h2>'
           '<p>"We\'re on the Woman-Owned Map by @sheswanderful! It\'s a free map of women-owned places to eat, stay, shop and explore around the world. Find us (and plan your next trip around women-owned businesses) at womanownedmap.com #WomanOwnedMap #WomanOwnedBusiness"</p>'
