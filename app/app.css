@@ -725,3 +725,26 @@
 #wo-app .wo-fresh .wo-minitag{color:var(--teal-deep);background:#fff;border-radius:999px;padding:3px 9px;font-size:11.5px;text-transform:uppercase;white-space:nowrap;min-width:0;margin-top:2px}
 @media (max-width:900px){#wo-app .wo-menu{grid-template-columns:repeat(2,minmax(0,1fr))}#wo-app .wo-fresh{grid-template-columns:1fr}}
 @media (max-width:640px){#wo-app .wo-menu,#wo-app .wo-freshlist{grid-template-columns:1fr}#wo-app .wo-fresh{padding:24px 18px 12px;border-radius:18px}}
+
+#wo-app .wo-tiles{margin-top:0}
+
+#wo-app .wo-cols.wo-cols4{grid-template-columns:repeat(4,minmax(0,1fr))}
+@media (max-width:640px){#wo-app .wo-cols.wo-cols4{grid-template-columns:repeat(2,minmax(0,1fr))}}
+/* browse as a single row of quiet pills */
+#wo-app .wo-cols.wo-pills{display:flex;flex-wrap:wrap;gap:10px}
+#wo-app .wo-pills .wo-col{display:inline-flex;align-items:center;gap:8px;padding:9px 16px 9px 10px;border-radius:999px;min-height:0;box-shadow:none;border:1px solid var(--line);background:#fff;width:auto}
+#wo-app .wo-pills .wo-col i{width:28px;height:28px;margin:0;display:inline-flex;align-items:center;justify-content:center}
+#wo-app .wo-pills .wo-col i .wo-ico{width:15px;height:15px}
+#wo-app .wo-pills .wo-col b{font-size:15px;margin:0}
+#wo-app .wo-pills .wo-col span{display:none}
+#wo-app .wo-pills .wo-col:hover{border-color:var(--cc);background:color-mix(in srgb,var(--cc) 8%,#fff)}
+/* map with the add-a-place card beside it */
+#wo-app .wo-mapgrid{display:grid;grid-template-columns:minmax(0,1fr) 320px;gap:18px;align-items:stretch}
+#wo-app .wo-addcard{background:#fff;border-radius:22px;box-shadow:var(--shadow);padding:26px 24px;display:flex;flex-direction:column;gap:12px}
+#wo-app .wo-addcard h3{font-family:var(--display);font-weight:400;font-size:26px;line-height:1.15;margin:0}
+#wo-app .wo-addcard p{margin:0;color:var(--muted);font-size:15px}
+#wo-app .wo-addcard .wo-btn{align-self:flex-start}
+#wo-app .wo-addhost{margin-top:auto;padding-top:14px;border-top:1px solid var(--line);font-size:14px;color:var(--muted)}
+#wo-app .wo-addhost b{color:var(--ink)}
+#wo-app .wo-addupd{font-size:13px}
+@media (max-width:900px){#wo-app .wo-mapgrid{grid-template-columns:1fr}}
