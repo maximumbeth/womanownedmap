@@ -18,6 +18,17 @@ DOMAIN = S["domain"].rstrip("/")
 TODAY = date.today().isoformat()
 
 
+import hashlib as _hl
+def _asset_version():
+    h = _hl.md5()
+    for f in ("app.js", "app.css", "site.css", "config.js", "photos.js"):
+        try:
+            h.update(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "app", f), "rb").read())
+        except OSError:
+            pass
+    return h.hexdigest()[:10]
+AV = _asset_version()
+
 def e(x):
     return escape(str(x or ""), quote=True)
 
@@ -118,10 +129,10 @@ def page(path, title, desc, body, jsonld=None, app_attrs="", noapp=False):
     ld = "".join('<script type="application/ld+json">%s</script>\n' % json.dumps(x, ensure_ascii=False) for x in (jsonld or []))
     nav = "".join('<a href="%s">%s</a>' % (e(h), e(t)) for h, t in NAV)
     app = "" if noapp else (
-        '<script src="/assets/config.js"></script>\n<script src="/assets/photos.js"></script>\n'
+        '<script src="/assets/config.js?v=%s"></script>\n<script src="/assets/photos.js?v=%s"></script>\n' % (AV, AV) + ''
         '<script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.js"></script>\n'
         '<script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet.markercluster/1.5.3/leaflet.markercluster.js"></script>\n'
-        '<script src="/assets/app.js"></script>\n')
+        '<script src="/assets/app.js?v=%s"></script>\n' % AV)
     return """<!doctype html>
 <html lang="en">
 <head>
@@ -141,8 +152,8 @@ def page(path, title, desc, body, jsonld=None, app_attrs="", noapp=False):
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;600;700&family=IBM+Plex+Mono:wght@400;600&family=Young+Serif&display=swap">
 <link rel="stylesheet" href="/assets/vendor.css">
-<link rel="stylesheet" href="/assets/app.css">
-<link rel="stylesheet" href="/assets/site.css">
+<link rel="stylesheet" href="/assets/app.css?v=%(av)s">
+<link rel="stylesheet" href="/assets/site.css?v=%(av)s">
 %(ga)s%(ld)s</head>
 <body>
 <div id="wo-app" %(attrs)s>
@@ -158,7 +169,7 @@ def page(path, title, desc, body, jsonld=None, app_attrs="", noapp=False):
 %(app)s</body>
 </html>
 """ % dict(title=e(title), desc=e(desc), canon=e(canon), domain=DOMAIN, ga=ga(), ld=ld, attrs=app_attrs, nav=nav, body=body,
-           app=app, trips=e(S["trips_url"]), submit=e(S["submit_url"]), news=e(S.get("newsletter_url", "https://sheswanderful.beehiiv.com/subscribe")))
+           app=app, av=AV, trips=e(S["trips_url"]), submit=e(S["submit_url"]), news=e(S.get("newsletter_url", "https://sheswanderful.beehiiv.com/subscribe")))
 
 
 def write(path, html):
