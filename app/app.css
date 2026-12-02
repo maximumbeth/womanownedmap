@@ -760,3 +760,13 @@
 #wo-app .wo-artsplace .wo-art{box-shadow:none;border:1px solid var(--line);border-top:4px solid var(--rose);padding:14px}
 @media (max-width:900px){#wo-app .wo-arts{grid-template-columns:1fr}}
 .st-arts{list-style:none;padding:0;display:grid;gap:10px}.st-art span{color:#8a5a6b;font-size:14px}.st-art p{margin:2px 0 0;font-size:14px}
+/* creator videos (Reels, TikToks) */
+#wo-app .wo-vids{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px}
+#wo-app .wo-vid{margin:0;background:#fff;border-radius:16px;overflow:hidden;box-shadow:var(--shadow)}
+#wo-app .wo-vid iframe{display:block;width:100%;aspect-ratio:9/16;max-height:640px;border:0;background:#f2f2f2}
+#wo-app .wo-vid figcaption{display:flex;gap:6px;align-items:center;padding:10px 12px;font-size:13px;color:var(--rose)}
+#wo-app .wo-vid figcaption .wo-ico{width:13px;height:13px}
+#wo-app .wo-vids-sm{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+@media (max-width:900px){#wo-app .wo-vids{grid-template-columns:1fr 1fr}}
+@media (max-width:560px){#wo-app .wo-vids,#wo-app .wo-vids-sm{grid-template-columns:1fr}}
+.st-vids{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:14px}.st-vid{margin:0}.st-vid iframe{width:100%;aspect-ratio:9/16;border:0}.st-vid figcaption{font-size:13px}

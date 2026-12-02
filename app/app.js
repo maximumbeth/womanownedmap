@@ -833,7 +833,6 @@ function openDetail(id){
    (r.short_description?'<p style="font-size:17px">'+esc(r.short_description)+'</p>':'')+
    (r.why_visit?'<p><b>Don\u2019t miss:</b> '+esc(r.why_visit)+'</p>':'')+
    (r.isMember&&r.member_bio?'<div class="wo-info"><p>'+esc(r.member_bio)+'</p></div>':'')+
-   '<div id="wo-arts-place" data-id="'+esc(r.listing_id)+'"></div>'+
    '<div class="acts">'+(r.listing_type==="Place"?'<a class="wo-btn wo-pri" href="'+esc(gdir(r))+'" target="_blank" rel="noopener">'+ico("near")+' Directions</a><a class="wo-btn" href="'+esc(gmaps(r))+'" target="_blank" rel="noopener">Hours and reviews on Google Maps</a>':'')+
      (r.website?'<a class="wo-btn'+(r.listing_type!=="Place"?' wo-pri':'')+'" href="'+esc(url(r.website))+'" target="_blank" rel="noopener">Website '+ico("ext")+'</a>':'')+
      (r.instagram?'<a class="wo-btn" href="'+esc(url(/instagram/.test(r.instagram)?r.instagram:"instagram.com/"+r.instagram.replace("@","")))+'" target="_blank" rel="noopener">Instagram</a>':'')+
@@ -844,6 +843,7 @@ function openDetail(id){
    (geo(r)&&!useG(r)?'<div class="wo-minimap"><div class="wo-map" id="wo-minimap"></div></div>':'')+
    (wantsPhoto(r)?'<div class="wo-photoask"><b>'+ico("plus")+(useG(r)?' This photo is from Google. Been here?':' No photo yet. Been here?')+'</b><p>Add the first traveler photo of '+esc(r.name)+'. Once our team approves it, it becomes the main photo here, with credit to your first name.</p><button class="wo-btn wo-pri wo-sm" type="button" data-act="addphoto">Add a photo</button></div>':'')+
    tipsBlock(r)+
+   '<div id="wo-arts-place" data-id="'+esc(r.listing_id)+'"></div>'+
    (near.length?'<div style="display:grid;gap:8px"><span class="wo-eyebrow">Woman-owned nearby</span>'+near.map(function(x){x._d=x._n; var hold=S.me; S.me=S.me||{}; var out=row(x); S.me=hold; return out;}).join("")+'</div>':'')+
    (r.city_guide&&CITYLIST.some(function(c){return c.slug===r.city_guide;})&&S.view!=="city"?'<button class="wo-btn" type="button" data-city="'+esc(r.city_guide)+'">'+ico("city")+' Open the '+esc(cityName(r.city_guide))+' guide</button>':'')+
    '<p class="wo-small">Hours and reviews come from Google Maps.</p>'+(C.updateUrl&&r.listing_type!=="Online"||C.updateUrl?'<p class="wo-small wo-claim">'+ico("user")+' <span>Own this business? <a href="'+esc(C.updateUrl)+'" target="_blank" rel="noopener">Update your listing</a> to add photos, your name and a deal for Wanderful members.</span></p>':'')+reportBlock(r)+'</div>'; loadArts(); fillArts();
@@ -976,6 +976,10 @@ function loadArts(){
   if (ARTS!==null) return; ARTS=[];
   fetch("/assets/articles.json?v="+Math.floor(Date.now()/36e5)).then(function(r){return r.json();}).then(function(d){ ARTS=Array.isArray(d)?d:[]; fillArts(); }).catch(function(){});
 }
+function vidSrc(u){ var m=String(u||"").match(/instagram\.com\/(?:reel|reels|p)\/([A-Za-z0-9_-]+)/); if (m) return "https://www.instagram.com/reel/"+m[1]+"/embed";
+  m=String(u||"").match(/tiktok\.com\/@[^\/]+\/video\/(\d+)/); return m?"https://www.tiktok.com/embed/v2/"+m[1]:""; }
+function vidCard(a){ var by=a.creator_handle||a.creator_name||"";
+  return '<figure class="wo-vid"><iframe src="'+esc(vidSrc(a.url))+'" loading="lazy" allowfullscreen title="'+esc(a.title||"Video")+'"></iframe>'+(by?'<figcaption>'+ico("user")+'Video by '+esc(by)+'</figcaption>':'')+'</figure>'; }
 function artCard(a){
   var by=a.creator_name||a.creator_handle||"";
   return '<a class="wo-art" href="'+esc(a.url)+'" target="_blank" rel="noopener"><b>'+esc(a.title)+'</b>'+(by?'<span class="by">by '+esc(by)+'</span>':'')+(a.summary?'<span class="sum">'+esc(a.summary)+'</span>':'')+'<span class="go">Read '+ico("ext")+'</span></a>';
@@ -983,11 +987,15 @@ function artCard(a){
 function fillArts(){
   if (!ARTS||!ARTS.length) return;
   var cb=document.getElementById("wo-arts");
-  if (cb){ var g=cb.getAttribute("data-city"), list=ARTS.filter(function(a){ return (a.city_guide||"").split(",").map(function(x){return x.trim();}).indexOf(g)>=0; }).slice(0,9);
-    if (list.length) cb.innerHTML='<section class="wo-sec">'+sechead("From travel creators","Read before you go","Stories by travel creators about woman-owned places in "+esc(cityName(g))+".",(C.articleFormUrl?'<a class="wo-arrowlink" href="'+esc(C.articleFormUrl)+'" target="_blank" rel="noopener">Share your story \u2192</a>':''))+'<div class="wo-arts">'+list.map(artCard).join("")+'</div></section>'; }
+  if (cb){ var g=cb.getAttribute("data-city"), all=ARTS.filter(function(a){ return (a.city_guide||"").split(",").map(function(x){return x.trim();}).indexOf(g)>=0; });
+    var vids=all.filter(function(a){return vidSrc(a.url);}).slice(0,3), list=all.filter(function(a){return !vidSrc(a.url);}).slice(0,9), vh='';
+    if (vids.length) vh='<section class="wo-sec">'+sechead("Watch","See it on video","Reels and TikToks from travel creators about woman-owned places in "+esc(cityName(g))+".")+'<div class="wo-vids">'+vids.map(vidCard).join("")+'</div></section>';
+    cb.innerHTML=vh+(list.length?'<section class="wo-sec">'+sechead("From travel creators","Read before you go","Stories by travel creators about woman-owned places in "+esc(cityName(g))+".",(C.articleFormUrl?'<a class="wo-arrowlink" href="'+esc(C.articleFormUrl)+'" target="_blank" rel="noopener">Share your story \u2192</a>':''))+'<div class="wo-arts">'+list.map(artCard).join("")+'</div></section>':''); }
   var pb=document.getElementById("wo-arts-place");
-  if (pb){ var id=pb.getAttribute("data-id"), pl=ARTS.filter(function(a){ return (a.listing_ids||"").split(/[,\s]+/).indexOf(id)>=0; }).slice(0,4);
-    if (pl.length) pb.innerHTML='<div class="wo-artsplace"><span class="wo-eyebrow">Read more</span>'+pl.map(artCard).join("")+'</div>'; }
+  if (pb){ var id=pb.getAttribute("data-id"), pall=ARTS.filter(function(a){ return (a.listing_ids||"").split(/[,\s]+/).indexOf(id)>=0; });
+    var pv=pall.filter(function(a){return vidSrc(a.url);}).slice(0,4), pl=pall.filter(function(a){return !vidSrc(a.url);}).slice(0,4);
+    pb.innerHTML=(pv.length?'<div class="wo-artsplace"><span class="wo-eyebrow">Watch</span><div class="wo-vids wo-vids-sm">'+pv.map(vidCard).join("")+'</div></div>':'')+
+      (pl.length?'<div class="wo-artsplace"><span class="wo-eyebrow">Read more</span>'+pl.map(artCard).join("")+'</div>':''); }
 }
 var STORIES=null;
 function loadStories(){

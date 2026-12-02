@@ -62,6 +62,19 @@ def load_articles():
         return []
 
 
+VID_RE = re.compile(r"(instagram\.com/(?:reel|reels|p)/([A-Za-z0-9_-]+))|(tiktok\.com/@[^/]+/video/(\d+))")
+
+
+def video_embed(a):
+    m = VID_RE.search(a.get("url", ""))
+    if not m:
+        return ""
+    src = ("https://www.instagram.com/reel/%s/embed" % m.group(2)) if m.group(1) else ("https://www.tiktok.com/embed/v2/%s" % m.group(4))
+    by = a.get("creator_handle") or a.get("creator_name") or ""
+    return ('<figure class="st-vid"><iframe src="%s" loading="lazy" allowfullscreen title="%s"></iframe><figcaption>%s</figcaption></figure>'
+            % (e(src), e(a.get("title") or "Video"), ("Video by " + e(by)) if by else ""))
+
+
 def art_item(a):
     by = a.get("creator_name") or a.get("creator_handle") or ""
     return ('<li class="st-art"><a href="%s" rel="noopener">%s</a>%s%s</li>'
@@ -401,7 +414,10 @@ def main():
                 % (e(place_name), e(answer), ('<p class="st-lede">%s</p>' % e(c["intro"])) if c.get("intro") else "")]
         for label, items in sorted(counts.items(), key=lambda kv: -len(kv[1])):
             body.append('<section><h2>%s in %s</h2><ul class="st-list">%s</ul></section>' % (e(label), e(name), "".join(place_item(r) for r in items)))
-        ca = arts_for_city(g)
+        ca = [a for a in arts_for_city(g) if not VID_RE.search(a.get("url", ""))]
+        cv = [a for a in arts_for_city(g) if VID_RE.search(a.get("url", ""))]
+        if cv:
+            body.append('<section><h2>Watch: %s on video</h2><div class="st-vids">%s</div></section>' % (e(name), "".join(video_embed(a) for a in cv[:3])))
         if ca:
             body.append('<section><h2>Read before you go: %s by travel creators</h2><ul class="st-arts">%s</ul></section>' % (e(name), "".join(art_item(a) for a in ca[:12])))
         extra = []
@@ -465,7 +481,10 @@ def main():
             qa.append(("Where is %s?" % r["name"], "%s is in %s%s." % (r["name"], where, (", at " + r["address"]) if r.get("address") else "")))
         if g:
             qa.append(("What other woman-owned places are in %s?" % cname(g), "The Woman-Owned Map lists %d woman-owned places in %s, including %s." % (len(guides[g]), cname(g), ", ".join([x["name"] for x in guides[g] if x is not r][:3]))))
-        pa = arts_for_place(r.get("listing_id", ""))
+        pa = [a for a in arts_for_place(r.get("listing_id", "")) if not VID_RE.search(a.get("url", ""))]
+        pv = [a for a in arts_for_place(r.get("listing_id", "")) if VID_RE.search(a.get("url", ""))]
+        if pv:
+            more = '<section><h2>Watch</h2><div class="st-vids">%s</div></section>' % "".join(video_embed(a) for a in pv[:4]) + more
         if pa:
             more = '<section><h2>Read more about %s</h2><ul class="st-arts">%s</ul></section>' % (e(r["name"]), "".join(art_item(a) for a in pa[:6])) + more
         more = '<section class="st-qa"><h2>Quick answers</h2>%s</section>' % "".join("<h3>%s</h3><p>%s</p>" % (e(q), e(a)) for q, a in qa) + more
