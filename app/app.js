@@ -510,7 +510,7 @@ function viewBrowse(){
   var badges={}; pool.forEach(function(r){r.badgeList.forEach(function(b){badges[b]=1;});});
   var h='<div class="wo-in"><header class="wo-browsehead"><span class="wo-eyebrow">The index</span><h1>Every woman-owned place, <em class="t">in one search</em></h1></header>'+
    '<div class="wo-toolbar"><div class="wo-toolrow"><label class="wo-search">'+ico("search")+'<input id="wo-bq" type="search" value="'+esc(S.q)+'" placeholder="Search name, city, country or type" aria-label="Search the directory"></label>'+
-     '<select class="wo-select" id="wo-sort" aria-label="Sort"><option value="featured">Featured first</option><option value="new">Newest</option><option value="az">A to Z</option><option value="near">Nearest to me</option></select>'+
+     '<select class="wo-select" id="wo-sort" aria-label="Sort"><option value="featured">Member perks first</option><option value="new">Newest</option><option value="az">A to Z</option><option value="near">Nearest to me</option></select>'+
      '<button class="wo-btn wo-sm" type="button" data-act="near" aria-pressed="'+(!!S.me)+'">'+ico("near")+' Near me</button>'+
      (S.type==="places"||S.type==="tours"?'<button class="wo-btn wo-sm wo-dark" type="button" data-go="map">'+ico("map")+' Show on map</button>':'')+'</div>'+
    '<div class="wo-types" role="tablist">'+[ALLTYPE].concat(TYPES).map(function(x){return '<button class="wo-type" type="button" role="tab" data-type="'+x.id+'" aria-selected="'+(x.id===S.type)+'">'+esc(x.label)+'<small>'+DATA.filter(function(r){return x.test(r)&&qMatch(r,bq);}).length.toLocaleString()+'</small></button>';}).join("")+'</div>'+
@@ -520,7 +520,7 @@ function viewBrowse(){
      (pool.some(function(r){return r.isMember;})?'<button class="wo-chip" type="button" data-flag="member" aria-pressed="'+S.member+'">Member Hosts</button>':'')+
      Object.keys(badges).sort().map(function(b){return '<button class="wo-chip" type="button" data-badge="'+esc(b)+'" aria-pressed="'+!!S.badges[b]+'">'+esc(b)+'</button>';}).join("")+
    '</div></div>'+
-   '<div class="wo-result"><span><b>'+rows.length.toLocaleString()+'</b> '+(rows.length===1?"result":"results")+(S.q?' for \u201c'+esc(S.q)+'\u201d':'')+(S.q&&S.type!=="all"?(function(){var n=DATA.filter(function(r){return qMatch(r,bq);}).length; return n>rows.length?' <button class="wo-linkbtn" type="button" data-type="all">See all '+n.toLocaleString()+' matches</button>':'';})():'')+'</span>'+
+   '<div class="wo-result"><span><b>'+rows.length.toLocaleString()+'</b> '+(rows.length===1?"result":"results")+(S.sort==="featured"&&rows.some(function(r){return r.member_deal||r.isMember;})?' \u00b7 <span class="wo-small">Member Hosts and businesses with a '+ico("tag")+' Wanderful member deal are listed first</span>':'')+(S.q?' for \u201c'+esc(S.q)+'\u201d':'')+(S.q&&S.type!=="all"?(function(){var n=DATA.filter(function(r){return qMatch(r,bq);}).length; return n>rows.length?' <button class="wo-linkbtn" type="button" data-type="all">See all '+n.toLocaleString()+' matches</button>':'';})():'')+'</span>'+
      ((S.q||Object.keys(S.cats).some(function(k){return S.cats[k];})||S.deal||S.member||Object.keys(S.badges).some(function(k){return S.badges[k];}))?'<button class="wo-btn wo-sm" type="button" data-act="clear">Clear filters</button>':'')+'</div>';
   if (!rows.length) h+='<div class="wo-empty"><h3>Nothing here yet</h3><p>Try a different word or clear a filter. Know a woman-owned business that should be here?</p>'+(C.submitUrl?'<a class="wo-btn wo-pri" href="'+esc(C.submitUrl)+'" target="_blank" rel="noopener">Add it to the map</a>':'')+'</div>';
   else h+='<div class="wo-grid">'+rows.slice(0,S.shown).map(card).join("")+'</div>'+(rows.length>S.shown?'<div class="wo-more"><button class="wo-btn" type="button" data-act="more">Show more ('+(rows.length-S.shown).toLocaleString()+' left)</button></div>':'');
@@ -575,7 +575,9 @@ function drawBigMap(){
   var pool=mapPool(), mk={};
   pool.forEach(function(r){ var x=L.marker([r.lat,r.lng],{icon:pin(r),title:r.name}); x.bindPopup(popup(r)); x._wo=r; mk[r.listing_id]=x; cl.addLayer(x); });
   m.addLayer(cl);
-  if (S.me){ L.marker([S.me.lat,S.me.lng],{icon:L.divIcon({className:"",html:'<div class="wo-pin you"></div>',iconSize:[18,18]}),title:"You are here"}).addTo(m); m.setView([S.me.lat,S.me.lng],13); }
+  var fr=S.focusId&&BYID[S.focusId]; S.focusId=null;
+  if (fr&&geo(fr)&&mk[fr.listing_id]){ m.setView([fr.lat,fr.lng],13); setTimeout(function(){ cl.zoomToShowLayer(mk[fr.listing_id],function(){ mk[fr.listing_id].openPopup(); }); },350); }
+  else if (S.me){ L.marker([S.me.lat,S.me.lng],{icon:L.divIcon({className:"",html:'<div class="wo-pin you"></div>',iconSize:[18,18]}),title:"You are here"}).addTo(m); m.setView([S.me.lat,S.me.lng],13); }
   else if (pool.length) m.fitBounds(L.latLngBounds(pool.map(function(r){return [r.lat,r.lng];})).pad(0.08),{maxZoom:13});
   function side(){
     var b=m.getBounds(), inview=pool.filter(function(r){return b.contains([r.lat,r.lng]);});
@@ -809,6 +811,7 @@ function openDetail(id){
    '<div class="acts">'+(r.listing_type==="Place"?'<a class="wo-btn wo-pri" href="'+esc(gdir(r))+'" target="_blank" rel="noopener">'+ico("near")+' Directions</a><a class="wo-btn" href="'+esc(gmaps(r))+'" target="_blank" rel="noopener">Hours and reviews on Google Maps</a>':'')+
      (r.website?'<a class="wo-btn'+(r.listing_type!=="Place"?' wo-pri':'')+'" href="'+esc(url(r.website))+'" target="_blank" rel="noopener">Website '+ico("ext")+'</a>':'')+
      (r.instagram?'<a class="wo-btn" href="'+esc(url(/instagram/.test(r.instagram)?r.instagram:"instagram.com/"+r.instagram.replace("@","")))+'" target="_blank" rel="noopener">Instagram</a>':'')+
+     (geo(r)&&r.listing_type!=="Online"?'<button class="wo-btn" type="button" data-mapto="'+esc(r.listing_id)+'">'+ico("map")+' See on the map</button>':'')+
      '<button class="wo-btn" type="button" data-share="'+esc(r.listing_id)+'">'+ico("link")+' Share</button></div>'+
    (r.member_deal?'<div class="wo-dealbox"><span class="wo-eyebrow" style="color:var(--gold)">Member deal</span><b>'+esc(r.member_deal)+'</b><p class="wo-small" style="color:var(--ink)">Wanderful members find the code in the member community.</p><div class="wo-quick">'+(C.memberDealsUrl?'<a class="wo-btn wo-pri wo-sm" href="'+esc(C.memberDealsUrl)+'" target="_blank" rel="noopener">Get the code</a>':'')+(C.joinUrl?'<a class="wo-btn wo-sm" href="'+esc(C.joinUrl)+'" target="_blank" rel="noopener">Become a member</a>':'')+'</div></div>':'')+
    (info.length?'<div class="wo-info">'+info.join("")+'</div>':'')+
@@ -1007,6 +1010,7 @@ function setHashQuiet(h){
 }
 function applyHash(h){
   if (h.indexOf("city-")===0){ S.view="city"; S.city=h.slice(5); }
+  else if (h.indexOf("mapto-")===0){ S.view="map"; S.focusId=h.slice(6); S.cats={}; S.q=""; }
   else if (["browse","map","cities","saved","deals"].indexOf(h)>=0) S.view=h;
   else if (h==="add"){ S.view=(root.getAttribute("data-view")||"home"); setTimeout(function(){ try{ history.replaceState(null,"",location.pathname+location.search); }catch(e){} openAdd(); }, 400); }
   else if (h==="all"||TYPES.some(function(t){return t.id===h;})){ S.view="browse"; S.type=h; }
@@ -1095,6 +1099,7 @@ root.addEventListener("click",function(e){
   if (d.unsave){ e.preventDefault(); toggleSave(d.unsave); render(); return; }
   if (t.hasAttribute("data-close")){ closeDetail(); return; }
   if (d.open){ e.preventDefault(); openDetail(d.open); return; }
+  if (d.mapto){ e.preventDefault(); if (C.siteMode && location.pathname!=="/"){ location.href="/#mapto-"+d.mapto; return; } S.focusId=d.mapto; S.cats={}; S.q=""; closeDetail(true); applyHash("map"); render(true); setHashQuiet("map"); return; }
   if (d.go!==undefined){ e.preventDefault(); go(d.go); return; }
   if (d.city){ e.preventDefault(); if (C.siteMode && CITYLIST.some(function(c){return c.slug===d.city;})){ location.href="/"+d.city+"/"; return; } go("city-"+d.city); return; }
   if (d.cat){ e.preventDefault(); S.cats={}; if (d.cat==="Tours and activities"){ S.type="tours"; } else { S.type="places"; S.cats[d.cat]=true; } S.q=""; S.shown=24; go("browse"); return; }
