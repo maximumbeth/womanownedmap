@@ -499,6 +499,37 @@ def main():
                           noapp=True))
     urls.append("/about/")
 
+    # --- promo kit for listed businesses ---
+    # DRAFT COPY: Beth to rewrite in her own words.
+    def dl(src, label, note):
+        return ('<li class="ab-card"><img src="/assets/promo/%s" alt="%s" loading="lazy" style="width:100%%;border-radius:12px;margin-bottom:12px">'
+                '<h3>%s</h3><p>%s</p><p class="ab-links"><a class="ab-btn" href="/assets/promo/%s" download>Download</a></p></li>' % (src, e(label), e(label), e(note), src))
+    snippet = ('<a href="https://womanownedmap.com/places/YOUR-LISTING/">'
+               '<img src="https://womanownedmap.com/assets/promo/woman-owned-map-badge-dark.png" alt="Find us on the Woman-Owned Map" width="300"></a>')
+    pk = ['<div class="ab">',
+          '<section class="ab-hero"><div><span class="ab-eyebrow">For businesses on the map</span><h1>You\'re on the Woman-Owned Map. Tell people!</h1>'
+          '<p class="ab-lede">Everything you need to let your customers know they can find you on the Woman-Owned Map: graphics for Instagram and your website, caption ideas and how to tag us. Free to use, no permission needed.</p>'
+          '<p class="ab-links"><a class="ab-btn ab-pri" href="/#browse">Find your listing</a><a class="ab-btn" href="%s">Update your listing</a></p></div></section>' % e(S.get("update_url", "https://docs.google.com/forms/d/e/1FAIpQLSceQhCj2NFf-cEQ9E3Q2FbLwwzrI39sBjwc-qSvUpjUUqoWCw/viewform")),
+          '<section class="ab-join"><h2>Graphics</h2><ul class="ab-cards">%s</ul></section>' % "".join([
+              dl("woman-owned-map-square.png", "Instagram post", "1080 x 1080. Share it on your feed or in a carousel with photos of your space."),
+              dl("woman-owned-map-story.png", "Instagram story", "1080 x 1920. Add a link sticker to your listing."),
+              dl("woman-owned-map-badge-dark.png", "Website badge (dark)", "Put it in your website footer or on your About page, linked to your listing."),
+              dl("woman-owned-map-badge-light.png", "Website badge (light)", "Same badge for light backgrounds, newsletters and email signatures."),
+          ]),
+          '<section class="ab-split"><div><h2>Caption ideas</h2>'
+          '<p>"We\'re on the Woman-Owned Map by @sheswanderful! It\'s a free map of women-owned places to eat, stay, shop and explore around the world. Find us (and plan your next trip around women-owned businesses) at womanownedmap.com #WomanOwnedMap #WomanOwnedBusiness"</p>'
+          '<p>"Traveling soon? Look us up on the Woman-Owned Map, and while you\'re there, find more women-owned spots wherever you\'re headed. Link in bio. #WomanOwnedMap #SupportWomenOwned"</p>'
+          '<h2>Tag us</h2><p>Tag <a href="https://www.instagram.com/womanownedmap">@womanownedmap</a> and <a href="https://www.instagram.com/sheswanderful">@sheswanderful</a> and use <b>#WomanOwnedMap</b> so we can reshare.</p>'
+          '<h2>Add the badge to your website</h2><p>Copy this, and swap in your listing link:</p>'
+          '<pre style="white-space:pre-wrap;word-break:break-all;background:#F4F8F8;padding:14px;border-radius:12px;font-size:13px">%s</pre></div></section>' % e(snippet),
+          '<section class="ab-news"><div><h2>Know another woman-owned business that belongs here?</h2><p>Add it to the map. It takes about two minutes.</p></div>'
+          '<p class="ab-links"><a class="ab-btn ab-pri" href="%s">Add a place</a></p></section>' % e(S["submit_url"]),
+          '</div>']
+    write("/promo-kit/", page("/promo-kit/", "Promo kit for businesses on the Woman-Owned Map | Wanderful",
+                              "Free graphics, website badges and caption ideas for woman-owned businesses listed on the Woman-Owned Map.",
+                              "\n".join(pk), [crumbs([("Woman-Owned Map", "/"), ("Promo kit", "/promo-kit/")])], noapp=True))
+    urls.append("/promo-kit/")
+
     # --- short links ---
     for path, to in S.get("short_links", {}).items():
         short_link(path, to)
