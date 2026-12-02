@@ -414,6 +414,7 @@ def main():
             body.append('<section><h2>Meet women who travel in %s</h2><p>%s</p><p><a href="%s">Join the %s</a></p></section>'
                         % (e(name), e(c.get("hub_about") or "Wanderful's local hub hosts meetups at places in this guide and shares local tips."),
                            e(c["local_hub_url"]), e(c.get("local_hub_name") or "Wanderful local hub")))
+        body.append('<section><h2>Wrote about %s?</h2><p>Travel creators: <a href="https://docs.google.com/forms/d/e/1FAIpQLSeW3ceuCHqFmRNCuXV7qP1NkP6caQ8dYJmPfuI9LzB6UnhuNQ/viewform">share your article</a> about a woman-owned place here, and we may feature it on this guide with a link back to you.</p></section>' % e(name))
         body.append('<section><h2>Know a woman-owned place in %s we\'re missing?</h2><p><a href="%s">Add it to the map</a>. It takes about two minutes.</p></section>' % (e(name), e(S["submit_url"])))
         ld = [crumbs([("Woman-Owned Map", "/"), ("City guides", "/cities/"), (name, "/%s/" % g)]),
               {"@context": "https://schema.org", "@type": "ItemList", "name": "Woman-owned places in " + place_name, "numberOfItems": len(rs),

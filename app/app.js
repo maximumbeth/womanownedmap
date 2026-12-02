@@ -725,6 +725,7 @@ function viewCity(){
   h+='</div></div>';
   h+=cityKnow(g,c);
   h+='<div id="wo-arts" data-city="'+esc(g)+'"></div>';
+  if (C.articleFormUrl) h+='<p class="wo-partnerline">'+ico("compass")+'<span>Wrote about a woman-owned place in '+esc(cityName(g))+'? <a href="'+esc(C.articleFormUrl)+'" target="_blank" rel="noopener">Share your story</a> and we may feature it here, with a link back to you.</span></p>';
   h+='<div id="wo-stories" data-city="'+esc(g)+'"></div>';
   h+='<p class="wo-partnerline">'+ico("globe")+'<span>Work with '+esc(cityName(g))+'\u2019s tourism board? <a href="'+esc(partnersUrl())+'">Partner with Wanderful</a> to tell the stories of its women-owned businesses.</span></p>';
   var others=CITYLIST.filter(function(x){return x.slug!==g;}).slice(0,8);
