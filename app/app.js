@@ -755,17 +755,20 @@ function orderStops(rows){
 }
 function routeUrls(stops, mode){
   var urls=[], q=function(r){return encodeURIComponent(q4(r));};
+  var legs=[];
   if (mode==="transit"){
-    for (var i=0;i<stops.length-1;i++) urls.push({label:stops[i].name+" to "+stops[i+1].name, href:"https://www.google.com/maps/dir/?api=1&origin="+q(stops[i])+"&destination="+q(stops[i+1])+"&travelmode=transit"});
-    return urls;
+    /* Google Maps can't do transit through several stops, so: all stops on one map (walking), then each leg by transit */
+    legs=[]; for (var i=0;i<stops.length-1;i++) legs.push({label:stops[i].name+" to "+stops[i+1].name, leg:true, href:"https://www.google.com/maps/dir/?api=1&origin="+q(stops[i])+"&destination="+q(stops[i+1])+"&travelmode=transit"});
+    if (stops.length<3) return legs;
+    mode="walking";
   }
   var chunk=10; // origin + 8 waypoints + destination keeps each link under Google's limits
   for (var s=0; s<stops.length-1; s+=chunk-1){
     var part=stops.slice(s, s+chunk); if (part.length<2) break;
     var wp=part.slice(1,-1).map(q).join("%7C");
-    urls.push({label: (stops.length>chunk?"Part "+(urls.length+1)+": ":"")+part.length+" stops", href:"https://www.google.com/maps/dir/?api=1&origin="+q(part[0])+"&destination="+q(part[part.length-1])+(wp?"&waypoints="+wp:"")+"&travelmode="+mode});
+    urls.push({label: (stops.length>chunk?"Part "+(urls.length+1)+": ":"")+"All "+part.length+" stops on one map", href:"https://www.google.com/maps/dir/?api=1&origin="+q(part[0])+"&destination="+q(part[part.length-1])+(wp?"&waypoints="+wp:"")+"&travelmode="+mode});
   }
-  return urls;
+  return urls.concat(legs);
 }
 function emailFields(btn){
   return '<form class="wo-listform" novalidate><label class="wo-search"><span>'+ico("mail")+'</span><input name="email" type="email" required placeholder="you@example.com" aria-label="Email address" autocomplete="email"><button class="wo-btn wo-pri wo-sm" type="submit">'+btn+'</button></label>'+
@@ -808,8 +811,8 @@ function viewSaved(){
     var mappable=g.filter(geo), stops=mappable.length>1?orderStops(mappable):mappable, links=k==="_online"?[]:routeUrls(stops,S.mode);
     h+='<section class="wo-savedgroup"><div class="wo-sechead"><div><span class="wo-eyebrow">'+g.length+' saved</span><h3>'+esc(title)+'</h3></div>'+(k[0]!=="_"&&CITYLIST.some(function(c){return c.slug===k;})?'<button class="wo-btn wo-sm" type="button" data-city="'+esc(k)+'">Open city guide</button>':'')+'</div>';
     if (links.length) h+='<div class="wo-route">'+ico("route")+'<div class="wo-legs">'+
-       (S.mode==="transit"?'<span class="wo-small">Google Maps plans transit one leg at a time:</span>':'<span class="wo-small">Stops are in a sensible order'+(S.me?', starting nearest you':'')+'. Open the route in Google Maps:</span>')+
-       links.map(function(l){return '<a href="'+esc(l.href)+'" target="_blank" rel="noopener">'+esc(l.label)+' \u2197</a>';}).join("")+'</div></div>';
+       '<span class="wo-small">Stops are in a sensible order'+(S.me?', starting nearest you':'')+'. Open the route in Google Maps:</span>'+
+       links.map(function(l,i){return (l.leg&&(i===0||!links[i-1].leg)&&links.some(function(x){return !x.leg;})?'<span class="wo-small" style="margin-top:6px">Taking transit? Google Maps gives transit directions one stop at a time:</span>':'')+'<a href="'+esc(l.href)+'" target="_blank" rel="noopener">'+esc(l.label)+' \u2197</a>';}).join("")+'</div></div>';
     else if (k!=="_online" && g.length<2) h+='<p class="wo-small">Save one more place in '+esc(k==="_other"?"this area":cityName(k))+' to build a route.</p>';
     var list2=k==="_online"?g:(stops.concat(g.filter(function(r){return !geo(r);})));
     h+='<div style="display:grid;gap:8px">'+list2.map(function(r,i){return '<div class="wo-stop"><span class="n">'+(k==="_online"?"\u2022":i+1)+'</span>'+row(r,'<button class="wo-x" type="button" data-unsave="'+esc(r.listing_id)+'" aria-label="Remove '+esc(r.name)+'">'+ico("close")+'</button>')+'</div>';}).join("")+'</div></section>';
