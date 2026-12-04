@@ -125,10 +125,12 @@ function geo(r){return isFinite(r.lat)&&isFinite(r.lng)&&!(r.lat===0&&r.lng===0)
 function cat(r){return CATS[r.category]||CATS["Things to do"];}
 function cityName(g){return (CITIES[g]&&CITIES[g].display_name)||String(g||"").replace(/-/g," ").replace(/\b\w/g,function(c){return c.toUpperCase();});}
 function cityColor(g){return CITY_COLORS[hash(g)%CITY_COLORS.length];}
+var _CN=null;
+function ctry(c){ c=String(c||"").trim(); if(!/^[A-Za-z]{2}$/.test(c)) return c; try{ _CN=_CN||new Intl.DisplayNames(["en"],{type:"region"}); return _CN.of(c.toUpperCase())||c; }catch(e){ return c; } }
 function where(r){
-  if (r.listing_type==="Online") return r.city ? r.city+(r.country?", "+r.country:"") : "Online and worldwide";
+  if (r.listing_type==="Online") return r.city ? r.city+(r.country?", "+ctry(r.country):"") : "Online and worldwide";
   if (r.listing_type==="Tour") return "Meets near "+(r.meets_near||r.city||"");
-  return [r.city, r.region && r.region!==r.city ? r.region : "", r.country && r.country!=="US" ? r.country : ""].filter(Boolean).join(", ");
+  return [r.city, r.region && r.region!==r.city ? r.region : "", r.country && r.country!=="US" ? ctry(r.country) : ""].filter(Boolean).join(", ");
 }
 function stored(k,v){try{ if(v===undefined) return JSON.parse(localStorage.getItem(k)||"null"); localStorage.setItem(k,JSON.stringify(v)); }catch(e){ return null; }}
 function toast(msg){
@@ -230,7 +232,7 @@ function photoBy(r){ var u=mediaUrl(r.photo_url); if(!u) return ""; var t=(TIPS[
 function wantsPhoto(r){ return r.listing_type==="Place" && !mediaUrl(r.photo_url); }
 function stamp(r, opt){
   opt=opt||{}; var c=cat(r), photo=mediaUrl(r.photo_url), pm=(r.city||r.meets_near||(r.listing_type==="Online"?"Worldwide":"")).toUpperCase();
-  if (r.country && r.country!=="US" && r.city) pm+=" \u00b7 "+String(r.country).toUpperCase();
+  if (r.country && r.country!=="US" && r.city) pm+=" \u00b7 "+String(ctry(r.country)).toUpperCase();
   return '<div class="wo-stamp" style="--cc:'+c.c+'">'+pattern(hash(r.name))+
     '<div class="medal">'+ico(c.i,"")+'</div>'+(photo?'<img src="'+esc(photo)+'" alt="" loading="lazy">'+(photoBy(r)?'<span class="wo-gattr">Photo by '+esc(photoBy(r))+'</span>':''):(opt.ask&&wantsPhoto(r)?'<span class="wo-askphoto">'+ico("plus")+' Add the first photo</span>':''))+
     (opt.nopm||!pm?'':'<span class="pm">'+esc(pm)+'</span>')+'</div>';
@@ -259,7 +261,7 @@ function prep(rows){
     r.isMember=/^member/i.test(r.member_status||"");
     r.badgeList=list(r.ownership_badges);
     r.ver=/^y/i.test(r.verified_woman_owned||""); r.owner=/^y/i.test(r.owner_verified||"");
-    r.hay=norm([r.name,r.city,r.region,r.country,r.category,cat(r).short,r.short_description,r.founder,r.ownership_badges,r.member_deal,cityName(r.city_guide)].join(" "));
+    r.hay=norm([r.name,r.city,r.region,r.country,ctry(r.country),r.category,cat(r).short,r.short_description,r.founder,r.ownership_badges,r.member_deal,cityName(r.city_guide)].join(" "));
     BYID[r.listing_id]=r; return r;
   });
 }
@@ -345,7 +347,7 @@ function citycard(cy){
   rows.forEach(function(r){var k=cat(r).short; counts[k]=(counts[k]||0)+1;});
   var top=Object.keys(counts).sort(function(a,b){return counts[b]-counts[a];}).slice(0,3);
   return '<button class="wo-citycard" type="button" data-city="'+esc(cy.slug)+'" style="--cc:'+color+'">'+
-    '<div class="top'+(c.hero_photo_url?' hasimg':'')+'">'+(c.hero_photo_url?coverImg(c.hero_photo_url):pattern(hash(cy.slug)+2))+'<span class="ring"><b class="n">'+cy.n+'</b>PLACES</span><span>'+esc(cy.country==="US"?(cy.region||"United States"):cy.country)+'</span><b>'+esc(cy.name)+'</b></div>'+
+    '<div class="top'+(c.hero_photo_url?' hasimg':'')+'">'+(c.hero_photo_url?coverImg(c.hero_photo_url):pattern(hash(cy.slug)+2))+'<span class="ring"><b class="n">'+cy.n+'</b>PLACES</span><span>'+esc(cy.country==="US"?(cy.region||"United States"):ctry(cy.country))+'</span><b>'+esc(cy.name)+'</b></div>'+
     '<div class="bot">'+top.map(function(k){return '<span class="wo-pill">'+counts[k]+' '+esc(k)+'</span>';}).join("")+'</div></button>';
 }
 
@@ -614,7 +616,7 @@ function drawBigMap(){
 }
 
 function viewCities(){
-  var q=norm(S.cityq), list=CITYLIST.filter(function(c){return !q || norm(c.name+" "+c.region+" "+c.country).indexOf(q)>=0;});
+  var q=norm(S.cityq), list=CITYLIST.filter(function(c){return !q || norm(c.name+" "+c.region+" "+c.country+" "+ctry(c.country)).indexOf(q)>=0;});
   var us=list.filter(function(c){return c.country==="US";}), world=list.filter(function(c){return c.country!=="US";});
   var h='<div class="wo-in"><header class="wo-browsehead"><span class="wo-eyebrow">City guides</span><h1>'+CITYLIST.length+' cities, <em class="t">mapped by women</em></h1>'+
     '<label class="wo-search" style="max-width:520px">'+ico("search")+'<input id="wo-cq" type="search" value="'+esc(S.cityq)+'" placeholder="Find a city" aria-label="Find a city"></label></header>';
@@ -700,7 +702,8 @@ function viewCity(){
   var used={}; secs.forEach(function(x){x.rows=x.rows.filter(function(r){if(used[r.listing_id]) return false; used[r.listing_id]=1; return true;});});
   var rest=rows.filter(function(r){return !used[r.listing_id];}); if (rest.length) secs.push({s:{id:"more",title:"More woman-owned businesses"},rows:rest});
   var picks=rows.filter(function(r){return r.short_description;}).slice(0,3);
-  var region=(rows.find(function(r){return r.listing_type==="Place";})||{}).region||"";
+  var _pr=rows.find(function(r){return r.listing_type==="Place";})||{};
+  var region=[_pr.region, _pr.country&&_pr.country!=="US"?ctry(_pr.country):""].filter(Boolean).join(", ");
   var hoods=[]; rows.forEach(function(r){ if(r.city && hoods.indexOf(r.city)<0) hoods.push(r.city); });
   var h='<section class="wo-cityhero wo-night'+(c.hero_photo_url?' hasimg':'')+'" style="--cc:'+color+'">'+(c.hero_photo_url?coverImg(c.hero_photo_url):'')+mapArt(hash(g), hoods.length>1?hoods:rows.slice(0,6).map(function(r){return r.name;}), {left:true, labels:false})+'<div class="wo-in">'+
     '<div><button class="wo-back" type="button" data-go="cities">'+ico("left")+' All city guides</button><span class="wo-eyebrow" style="display:block">City guide'+(region?' \u00b7 '+esc(region):'')+'</span>'+
@@ -821,7 +824,7 @@ function openDetail(id){
   var sh=root.querySelector(".wo-sheet"), sc=root.querySelector(".wo-scrim"), c=cat(r);
   var near=geo(r)?DATA.filter(function(x){return x!==r && geo(x) && x.listing_type!=="Online";}).map(function(x){x._n=km(r.lat,r.lng,x.lat,x.lng); return x;}).filter(function(x){return x._n<3;}).sort(function(a,b){return a._n-b._n;}).slice(0,5):[];
   var info=[];
-  if (r.listing_type==="Place" && (r.address||r.city)) info.push('<div>'+ico("pin")+'<span>'+esc([r.address,r.city,r.region,r.zip].filter(Boolean).join(", "))+'</span></div>');
+  if (r.listing_type==="Place" && (r.address||r.city)) info.push('<div>'+ico("pin")+'<span>'+esc([r.address,r.city,r.region,r.zip,r.country&&r.country!=="US"?ctry(r.country):""].filter(Boolean).join(", "))+'</span></div>');
   if (r.listing_type==="Tour") info.push('<div>'+ico("pin")+'<span>Meets near '+esc(r.meets_near||r.city)+'. Check the website for the exact meeting point.</span></div>');
   if (r.founder) info.push('<div>'+ico("user")+'<span>Owned by '+esc(r.founder)+'</span></div>');
   if (r.accessibility) info.push('<div>'+ico("people")+'<span>'+esc(r.accessibility)+'</span></div>');
@@ -1131,7 +1134,7 @@ function pickArea(reason){
     '<span class="wo-eyebrow">Near me</span><h2>Where are you?</h2><p class="wo-small">'+esc(reason)+' Pick the city you\u2019re in and we\u2019ll sort everything by distance from there.</p>'+
     '<label class="wo-search">'+ico("search")+'<input id="wo-areaq" type="search" placeholder="Find your city" aria-label="Find your city"></label><div id="wo-arealist" style="display:grid;gap:8px"></div></div>';
   function fill(q){ q=norm(q); document.getElementById("wo-arealist").innerHTML=CITYLIST.filter(function(c){return !q||norm(c.name+" "+c.region).indexOf(q)>=0;}).slice(0,30)
-    .map(function(c){return '<button class="wo-row" type="button" data-area="'+esc(c.slug)+'" style="grid-template-columns:40px 1fr auto"><span style="color:'+cityColor(c.slug)+'">'+ico("city")+'</span><div><b>'+esc(c.name)+'</b><span>'+esc(c.region||c.country)+'</span></div><span class="wo-mono">'+c.n+'</span></button>';}).join(""); }
+    .map(function(c){return '<button class="wo-row" type="button" data-area="'+esc(c.slug)+'" style="grid-template-columns:40px 1fr auto"><span style="color:'+cityColor(c.slug)+'">'+ico("city")+'</span><div><b>'+esc(c.name)+'</b><span>'+esc(c.country&&c.country!=="US"?ctry(c.country):(c.region||c.country))+'</span></div><span class="wo-mono">'+c.n+'</span></button>';}).join(""); }
   fill(""); sh.hidden=false; sc.hidden=false; lift(true); requestAnimationFrame(function(){sh.classList.add("on"); sc.classList.add("on");}); S.openId="_area";
   document.getElementById("wo-areaq").addEventListener("input",function(e){fill(e.target.value);});
 }
