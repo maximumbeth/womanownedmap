@@ -755,20 +755,15 @@ function orderStops(rows){
 }
 function routeUrls(stops, mode){
   var urls=[], q=function(r){return encodeURIComponent(q4(r));};
-  var legs=[];
-  if (mode==="transit"){
-    /* Google Maps can't do transit through several stops, so: all stops on one map (walking), then each leg by transit */
-    legs=[]; for (var i=0;i<stops.length-1;i++) legs.push({label:stops[i].name+" to "+stops[i+1].name, leg:true, href:"https://www.google.com/maps/dir/?api=1&origin="+q(stops[i])+"&destination="+q(stops[i+1])+"&travelmode=transit"});
-    if (stops.length<3) return legs;
-    mode="walking";
-  }
+  /* Google Maps can't route transit through several stops, so show all stops on one map; people can switch to transit there */
+  if (mode==="transit" && stops.length>2) mode="walking";
   var chunk=10; // origin + 8 waypoints + destination keeps each link under Google's limits
   for (var s=0; s<stops.length-1; s+=chunk-1){
     var part=stops.slice(s, s+chunk); if (part.length<2) break;
     var wp=part.slice(1,-1).map(q).join("%7C");
     urls.push({label: (stops.length>chunk?"Part "+(urls.length+1)+": ":"")+"All "+part.length+" stops on one map", href:"https://www.google.com/maps/dir/?api=1&origin="+q(part[0])+"&destination="+q(part[part.length-1])+(wp?"&waypoints="+wp:"")+"&travelmode="+mode});
   }
-  return urls.concat(legs);
+  return urls;
 }
 function emailFields(btn){
   return '<form class="wo-listform" novalidate><label class="wo-search"><span>'+ico("mail")+'</span><input name="email" type="email" required placeholder="you@example.com" aria-label="Email address" autocomplete="email"><button class="wo-btn wo-pri wo-sm" type="submit">'+btn+'</button></label>'+
