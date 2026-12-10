@@ -22,6 +22,7 @@ window.WO_CONFIG = {
   googlePhotos:   "detail",                         // "detail" = photo when a place is opened, "cards" = also on cards, "off"
   palette:        "classic",                        // "classic" (light, like sheswanderful.com) or "rose" (navy night map)
   font:           "young",                          // headline font: Young Serif
+  tripsCsvUrl: "https://docs.google.com/spreadsheets/d/e/2PACX-1vQH5_jqZ-abCuOOTRQJz0ZjYBaOd5OAQNWeQr28c9mTeBtAiOtZ7hwXMdnON3ENpNj7bIC-6hIes-U9/pub?output=csv",   // Trips directory feed (approved trips), shown on matching city guides
   tripsDirectoryUrl: "https://sheswanderful.com/woman-owned-trips",                            // optional: link to the Trips Directory page
   title: "Find woman-owned places to go"
 };

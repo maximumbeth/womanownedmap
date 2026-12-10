@@ -709,9 +709,12 @@ function viewCity(){
     '<div><button class="wo-back" type="button" data-go="cities">'+ico("left")+' All city guides</button><span class="wo-eyebrow" style="display:block">City guide'+(region?' \u00b7 '+esc(region):'')+'</span>'+
     '<h1>Woman-owned '+esc(cityName(g))+'</h1>'+
     '<p>'+esc(c.intro||("A guide to the women who own the places worth visiting in "+cityName(g)+". Save the ones you like, then open your list as a walking route."))+'</p>'+
-    '<div class="wo-quick" style="margin-top:18px"><button class="wo-btn wo-pri" type="button" data-jump="wo-citymap-box">'+ico("map")+' Map this city</button><button class="wo-btn wo-ghost" type="button" data-act="sharecity">'+ico("link")+' Share guide</button></div></div>'+
+    '<div class="wo-quick" style="margin-top:18px"><button class="wo-btn wo-pri" type="button" data-jump="wo-citymap-box">'+ico("map")+' Map this city</button><button class="wo-btn wo-ghost" type="button" data-act="sharecity">'+ico("link")+' Share guide</button><button class="wo-btn wo-ghost" type="button" data-act="emailguide">'+ico("mail")+' Email me this guide</button></div></div>'+
     '<div class="wo-citystats">'+secs.slice(0,4).map(function(x){return '<button type="button" data-jump="sec-'+x.s.id+'"><b>'+x.rows.length+'</b><span>'+esc(x.s.title)+'</span></button>';}).join("")+'</div>'+
   '</div></section><div class="wo-in">';
+  var gids=rows.filter(geo).slice(0,30).map(function(r){return r.listing_id;}).join(".");
+  h+='<section class="wo-emailme wo-guidemail" id="wo-guidemail" hidden><div><span class="wo-eyebrow">Planning a trip?</span><h3>Get the '+esc(cityName(g))+' guide in your inbox</h3><p class="wo-small" style="color:#C8DDE2">We\u2019ll email you the top woman-owned places in '+esc(cityName(g))+' with a walking route in Google Maps, so it\u2019s on your phone when you land.</p></div>'+
+     emailFields("Email me the guide").replace('<form class="wo-listform"','<form class="wo-listform" data-saved="'+esc(gids)+'" data-title="Woman-owned '+esc(cityName(g))+'" data-mode="walking"')+'</section>';
   h+=cityHub(g,c);
   h+=cityDeals(g,rows);
   var mapped=rows.filter(geo).length, legend={};
@@ -727,6 +730,7 @@ function viewCity(){
   });
   h+='</div></div>';
   h+=cityKnow(g,c);
+  h+='<div id="wo-trips-city" data-city="'+esc(cityName(g))+'" data-country="'+esc(_pr.country&&_pr.country!=="US"?ctry(_pr.country):"")+'" data-region="'+esc(_pr.country==="US"?(_pr.region||""):"")+'"></div>';
   h+='<div id="wo-arts" data-city="'+esc(g)+'"></div>';
   if (C.articleFormUrl) h+='<p class="wo-partnerline">'+ico("compass")+'<span>Wrote about a woman-owned place in '+esc(cityName(g))+'? <a href="'+esc(C.articleFormUrl)+'" target="_blank" rel="noopener">Share your story</a> and we may feature it here, with a link back to you.</span></p>';
   h+='<div id="wo-stories" data-city="'+esc(g)+'"></div>';
@@ -787,9 +791,9 @@ function sendList(e){
   var f=e.target, em=f.querySelector('[name="email"]'), msg=f.querySelector("[data-msg]"), v=(em.value||"").trim();
   if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(v)){ msg.textContent="Enter an email address like name@example.com."; em.focus(); return; }
   if (!C.listEndpoint || /^PASTE_/.test(C.listEndpoint)){ msg.textContent="On the live site, this emails you the list with route links. (The email service isn\u2019t connected in this preview.)"; return; }
-  var body=new URLSearchParams({email:v, optin:f.querySelector('[name="optin"]').checked?"yes":"no", saved:S.saved.join("."), mode:S.mode, page:shareBase()});
+  var body=new URLSearchParams({email:v, optin:f.querySelector('[name="optin"]').checked?"yes":"no", saved:f.getAttribute("data-saved")||S.saved.join("."), mode:f.getAttribute("data-mode")||S.mode, title:f.getAttribute("data-title")||"", page:shareBase()});
   msg.textContent="Sending\u2026";
-  fetch(C.listEndpoint,{method:"POST",mode:"no-cors",body:body}).then(function(){ msg.textContent="Sent. Check your inbox for your woman-owned list."; toast(ico("mail")+" List sent to "+esc(v)); var n=f.closest(".wo-nudge"); if(n) setTimeout(function(){n.remove();},1600); try{localStorage.setItem("wo-nudged","1");}catch(x){} },function(){ msg.textContent="That didn\u2019t send. Check your connection and try again."; });
+  fetch(C.listEndpoint,{method:"POST",mode:"no-cors",body:body}).then(function(){ msg.textContent=f.getAttribute("data-title")?"Sent. Check your inbox for the guide.":"Sent. Check your inbox for your woman-owned list."; toast(ico("mail")+(f.getAttribute("data-title")?" Guide sent to ":" List sent to ")+esc(v)); var n=f.closest(".wo-nudge"); if(n) setTimeout(function(){n.remove();},1600); try{localStorage.setItem("wo-nudged","1");}catch(x){} },function(){ msg.textContent="That didn\u2019t send. Check your connection and try again."; });
 }
 function viewSaved(){
   var rows=S.saved.map(function(id){return BYID[id];}).filter(Boolean);
@@ -999,6 +1003,31 @@ function fillArts(){
     pb.innerHTML=(pv.length?'<div class="wo-artsplace"><span class="wo-eyebrow">Watch</span><div class="wo-vids wo-vids-sm">'+pv.map(vidCard).join("")+'</div></div>':'')+
       (pl.length?'<div class="wo-artsplace"><span class="wo-eyebrow">Read more</span>'+pl.map(artCard).join("")+'</div>':''); }
 }
+/* ---------- woman-owned trips to this place (live from the Trips directory sheet) ---------- */
+var TRIPS=null;
+function csvRows(t){ var out=[],row=[],f="",q=false; for(var i=0;i<t.length;i++){ var ch=t[i];
+  if(q){ if(ch==='"'){ if(t[i+1]==='"'){f+='"';i++;} else q=false; } else f+=ch; }
+  else if(ch==='"') q=true; else if(ch===','){row.push(f);f="";} else if(ch==='\n'){row.push(f);out.push(row);row=[];f="";} else if(ch!=='\r') f+=ch; }
+  if(f||row.length){row.push(f);out.push(row);} return out; }
+function loadTrips(){
+  if (TRIPS!==null || !C.tripsCsvUrl) return; TRIPS=[];
+  fetch(C.tripsCsvUrl).then(function(r){return r.text();}).then(function(t){
+    var rows=csvRows(t), h=rows.shift()||[], ix=function(re){ for(var i=0;i<h.length;i++) if(re.test(h[i])) return i; return -1; };
+    var I={name:ix(/^Trip name/i),biz:ix(/^Business name/i),start:ix(/^Start date/i),end:ix(/^End date/i),dest:ix(/^Destination/i),ctry:ix(/^Country/i),deal:ix(/member deal/i),photo:ix(/^Photo Url/i),status:ix(/^Booking status/i)};
+    TRIPS=rows.map(function(r){ var o={}; for(var k in I) o[k]=I[k]>=0?(r[I[k]]||"").trim():""; return o; }).filter(function(o){ return o.name && !/sold out|cancel/i.test(o.status) && (!o.end || new Date(o.end)>=new Date(Date.now()-864e5)); });
+    fillTrips();
+  }).catch(function(){});
+}
+function tripSlug(t){ return String(t).toLowerCase().replace(/[^a-z0-9]+/g,"-").replace(/^-+|-+$/g,""); }
+function fillTrips(){
+  var box=document.getElementById("wo-trips-city"); if(!box||!TRIPS||!TRIPS.length) return;
+  var keys=[box.getAttribute("data-city"),box.getAttribute("data-country"),box.getAttribute("data-region")].filter(function(x){return x&&x.length>2;}).map(norm);
+  var hits=TRIPS.filter(function(o){ var hay=norm(o.dest+" "+o.ctry); return keys.some(function(k){return hay.indexOf(k)>=0;}); }).slice(0,3);
+  if(!hits.length){ box.innerHTML=""; return; }
+  var url=C.tripsDirectoryUrl||"https://sheswanderful.com/woman-owned-trips", fmt=function(d){ var x=new Date(d); return isNaN(x)?"":x.toLocaleDateString("en-US",{month:"short",day:"numeric",year:"numeric"}); };
+  box.innerHTML='<section class="wo-sec">'+sechead("Travel here with women","Woman-owned trips","Small-group trips here run by women-owned businesses, many with a Wanderful member deal.",'<a class="wo-arrowlink" href="'+esc(url)+'" target="_blank" rel="noopener">All trips \u2192</a>')+
+    '<div class="wo-arts">'+hits.map(function(o){ return '<a class="wo-art" href="'+esc(url+"#trip-"+tripSlug(o.name))+'" target="_blank" rel="noopener"><b>'+esc(o.name)+'</b><span class="by">'+esc([o.biz, [fmt(o.start),fmt(o.end)].filter(Boolean).join(" to ")].filter(Boolean).join(" \u00b7 "))+'</span>'+(o.deal?'<span class="sum">Member deal: '+esc(o.deal.length>90?o.deal.slice(0,88)+"\u2026":o.deal)+'</span>':'')+'<span class="go">See the trip '+ico("ext")+'</span></a>'; }).join("")+'</div></section>';
+}
 var STORIES=null;
 function loadStories(){
   if (STORIES!==null || !C.listEndpoint || /^PASTE_/.test(C.listEndpoint)) return;
@@ -1093,7 +1122,7 @@ function render(scroll){
   v.innerHTML=html; setNav();
   if (S.view==="map") drawBigMap();
   if (S.view==="home"){ drawHomeMap(); var sc=document.getElementById("wo-spotcard"), sr=sc&&BYID[sc.getAttribute("data-open")]; if (sr && useG(sr)) fillGPhoto(sc, sr); }
-  if (S.view==="city") drawCityMap();
+  if (S.view==="city"){ drawCityMap(); loadTrips(); fillTrips(); }
   if (S.view==="home"||S.view==="city"){ loadStories(); fillStories(); }
   loadArts(); fillArts();
   var sort=document.getElementById("wo-sort"); if(sort) sort.value=S.sort;
@@ -1179,6 +1208,7 @@ root.addEventListener("click",function(e){
   else if (a==="sharelist"){ copy(shareBase()+(shareBase().indexOf("?")>=0?"&":"?")+"saved="+S.saved.join(".")); }
   else if (a==="clearlist"){ if (t.dataset.confirm){ S.saved=[]; saveList(); render(); toast("List cleared"); } else { t.dataset.confirm="1"; t.textContent="Tap again to clear"; setTimeout(function(){ if(t.isConnected){delete t.dataset.confirm; t.textContent="Clear list";} },3000); } }
   else if (a==="sharecity"){ copy(shareBase()+"#city-"+S.city); }
+  else if (a==="emailguide"){ var gm=document.getElementById("wo-guidemail"); if(gm){ gm.hidden=false; gm.scrollIntoView({behavior:"smooth",block:"center"}); var gi=gm.querySelector('input[name="email"]'); if(gi) setTimeout(function(){gi.focus();},400); } }
   else if (d.searchall===undefined && t.id==="wo-hgo"){ var hq=document.getElementById("wo-hq"); S.q=hq.value; S.type="all"; S.cats={}; S.shown=24; go("browse"); }
 });
 function shareBase(){ return C.shareUrl || (location.origin+location.pathname); }
