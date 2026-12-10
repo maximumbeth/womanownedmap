@@ -89,7 +89,8 @@ var P = {
   mail:'<rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 7l9 6 9-6"/>',
   chat:'<path d="M4 5h16v11H9l-5 4z"/>',
   menu:'<path d="M4 7h16M4 12h16M4 17h16"/>', down:'<path d="M6 9l6 6 6-6"/>',
-  clock:'<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>'
+  clock:'<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',
+  calendar:'<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/>'
 };
 function ico(n,cls){return '<svg class="'+(cls||"wo-ico")+'" viewBox="0 0 24 24" aria-hidden="true">'+(P[n]||"")+'</svg>';}
 
@@ -839,7 +840,7 @@ function openDetail(id){
    (r.short_description?'<p style="font-size:17px">'+esc(r.short_description)+'</p>':'')+
    (r.why_visit?'<p><b>Don\u2019t miss:</b> '+esc(r.why_visit)+'</p>':'')+
    (r.isMember&&r.member_bio?'<div class="wo-info"><p>'+esc(r.member_bio)+'</p></div>':'')+
-   '<div class="acts">'+(r.listing_type==="Place"?'<a class="wo-btn wo-pri" href="'+esc(gdir(r))+'" target="_blank" rel="noopener">'+ico("near")+' Directions</a><a class="wo-btn" href="'+esc(gmaps(r))+'" target="_blank" rel="noopener">Hours and reviews on Google Maps</a>':'')+
+   '<div class="acts">'+(r.reservation_url&&/^https?:\/\//.test(r.reservation_url)?'<a class="wo-btn wo-pri" href="'+esc(r.reservation_url)+'" target="_blank" rel="noopener">'+ico("calendar")+' Reserve a table</a>':'')+(r.listing_type==="Place"?'<a class="wo-btn'+(r.reservation_url?'':' wo-pri')+'" href="'+esc(gdir(r))+'" target="_blank" rel="noopener">'+ico("near")+' Directions</a><a class="wo-btn" href="'+esc(gmaps(r))+'" target="_blank" rel="noopener">Hours and reviews on Google Maps</a>':'')+
      (r.website?'<a class="wo-btn'+(r.listing_type!=="Place"?' wo-pri':'')+'" href="'+esc(url(r.website))+'" target="_blank" rel="noopener">Website '+ico("ext")+'</a>':'')+
      (r.instagram?'<a class="wo-btn" href="'+esc(url(/instagram/.test(r.instagram)?r.instagram:"instagram.com/"+r.instagram.replace("@","")))+'" target="_blank" rel="noopener">Instagram</a>':'')+
      (geo(r)&&r.listing_type!=="Online"?'<button class="wo-btn" type="button" data-mapto="'+esc(r.listing_id)+'">'+ico("map")+' See on the map</button>':'')+
@@ -1242,7 +1243,7 @@ root.addEventListener("input",function(e){
 });
 root.addEventListener("click",function(e){
   var a=e.target.closest&&e.target.closest("a[href]"); if(!a) return; var h=a.href||"";
-  var ev=/google\.[a-z.]+\/maps\/dir/.test(h)?"get_directions": /google\.[a-z.]+\/maps/.test(h)?"open_google_maps": /docs\.google\.com\/forms/.test(h)?"open_form": /woman-owned-trips/.test(h)?"trip_click": /beehiiv/.test(h)?"newsletter_click": /community\.sheswanderful\.com|\/join/.test(h)?"membership_click": a.classList.contains("wo-art")?"creator_content_click": "";
+  var ev=/resy\.com|opentable\.|exploretock\.com|sevenrooms\.com/.test(h)?"reserve_click": /google\.[a-z.]+\/maps\/dir/.test(h)?"get_directions": /google\.[a-z.]+\/maps/.test(h)?"open_google_maps": /docs\.google\.com\/forms/.test(h)?"open_form": /woman-owned-trips/.test(h)?"trip_click": /beehiiv/.test(h)?"newsletter_click": /community\.sheswanderful\.com|\/join/.test(h)?"membership_click": a.classList.contains("wo-art")?"creator_content_click": "";
   if (ev) track(ev,{link_url:h.slice(0,200), link_text:(a.innerText||"").trim().slice(0,80), place_id:S.openId||""});
 }, true);
 root.addEventListener("submit",function(e){ if (e.target.classList && e.target.classList.contains("wo-listform")) sendList(e); if (e.target.id==="wo-tipform") sendTip(e); if (e.target.id==="wo-reportform") sendReport(e); });

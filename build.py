@@ -482,6 +482,8 @@ def main():
             facts.append(("Also", e(r["ownership_badges"])))
         if r.get("accessibility"):
             facts.append(("Accessibility", e(r["accessibility"])))
+        if (r.get("reservation_url") or "").startswith("http"):
+            facts.append(("Reservations", '<a href="%s" rel="nofollow noopener">Reserve a table</a>' % e(r["reservation_url"])))
         if r.get("member_deal"):
             facts.append(("Wanderful member deal", e(r["member_deal"]) + ' (<a href="https://sheswanderful.com/join">members get the code</a>)'))
         links = []
