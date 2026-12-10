@@ -289,7 +289,7 @@ function isSaved(id){return S.saved.indexOf(id)>=0;}
 function toggleSave(id, btn){
   var i=S.saved.indexOf(id);
   if (i>=0){ S.saved.splice(i,1); toast("Removed from your list"); }
-  else { S.saved.push(id); toast(ico("heart")+" Saved to your list"); if (S.saved.length===3) setTimeout(listNudge,700); }
+  else { S.saved.push(id); track("save_place",{place_id:id}); toast(ico("heart")+" Saved to your list"); if (S.saved.length===3) setTimeout(listNudge,700); }
   saveList();
   root.querySelectorAll('[data-heart="'+id+'"]').forEach(function(b){ b.setAttribute("aria-pressed",String(isSaved(id))); b.classList.remove("pop"); void b.offsetWidth; b.classList.add("pop"); });
   if (S.view==="saved" && !root.querySelector(".wo-sheet.on")) render();
@@ -793,7 +793,7 @@ function sendList(e){
   if (!C.listEndpoint || /^PASTE_/.test(C.listEndpoint)){ msg.textContent="On the live site, this emails you the list with route links. (The email service isn\u2019t connected in this preview.)"; return; }
   var body=new URLSearchParams({email:v, optin:f.querySelector('[name="optin"]').checked?"yes":"no", saved:f.getAttribute("data-saved")||S.saved.join("."), mode:f.getAttribute("data-mode")||S.mode, title:f.getAttribute("data-title")||"", page:shareBase()});
   msg.textContent="Sending\u2026";
-  fetch(C.listEndpoint,{method:"POST",mode:"no-cors",body:body}).then(function(){ msg.textContent=f.getAttribute("data-title")?"Sent. Check your inbox for the guide.":"Sent. Check your inbox for your woman-owned list."; toast(ico("mail")+(f.getAttribute("data-title")?" Guide sent to ":" List sent to ")+esc(v)); var n=f.closest(".wo-nudge"); if(n) setTimeout(function(){n.remove();},1600); try{localStorage.setItem("wo-nudged","1");}catch(x){} },function(){ msg.textContent="That didn\u2019t send. Check your connection and try again."; });
+  fetch(C.listEndpoint,{method:"POST",mode:"no-cors",body:body}).then(function(){ track(f.getAttribute("data-title")?"email_guide":"email_list",{city_guide:S.city||""}); msg.textContent=f.getAttribute("data-title")?"Sent. Check your inbox for the guide.":"Sent. Check your inbox for your woman-owned list."; toast(ico("mail")+(f.getAttribute("data-title")?" Guide sent to ":" List sent to ")+esc(v)); var n=f.closest(".wo-nudge"); if(n) setTimeout(function(){n.remove();},1600); try{localStorage.setItem("wo-nudged","1");}catch(x){} },function(){ msg.textContent="That didn\u2019t send. Check your connection and try again."; });
 }
 function viewSaved(){
   var rows=S.saved.map(function(id){return BYID[id];}).filter(Boolean);
@@ -822,6 +822,7 @@ function viewSaved(){
 /* ---------- detail sheet ---------- */
 var sheetFrom=null;
 function openDetail(id){
+  if (BYID[id]){ trackView("place-"+id, "/places/"+id+"/", BYID[id].name); track("view_place",{place_id:id, place_name:BYID[id].name, city_guide:BYID[id].city_guide||""}); }
   var r=BYID[id]; if(!r) return; S.openId=id;
   var sh=root.querySelector(".wo-sheet"), sc=root.querySelector(".wo-scrim"), c=cat(r);
   var near=geo(r)?DATA.filter(function(x){return x!==r && geo(x) && x.listing_type!=="Online";}).map(function(x){x._n=km(r.lat,r.lng,x.lat,x.lng); return x;}).filter(function(x){return x._n<3;}).sort(function(a,b){return a._n-b._n;}).slice(0,5):[];
@@ -939,6 +940,7 @@ function shrinkPhoto(file){
   });
 }
 function sendTip(e){
+  track("submit_tip",{place_id:S.openId||""});
   e.preventDefault();
   var f=e.target, txt=document.getElementById("wo-tiptext"), msg=document.getElementById("wo-tipmsg"), v=(txt.value||"").trim();
   var file=(document.getElementById("wo-tipphoto").files||[])[0];
@@ -1064,6 +1066,7 @@ function reportBlock(r){
     '<p class="wo-small" id="wo-repmsg" role="status">The Wanderful team checks every report before changing a listing.</p></form></details>';
 }
 function sendReport(e){
+  track("report_problem",{place_id:S.openId||""});
   e.preventDefault();
   var f=e.target, msg=document.getElementById("wo-repmsg"), ch=f.querySelector('input[name="wo-issue"]:checked');
   if (document.getElementById("wo-rephp").value) return;
@@ -1076,6 +1079,7 @@ function sendReport(e){
 }
 /* ---------- add a place chooser ---------- */
 function openAdd(){
+  track("open_add_place");
   var sh=root.querySelector(".wo-sheet"), sc=root.querySelector(".wo-scrim");
   var link=function(href,title,sub,pri){ return href?'<a class="wo-addopt'+(pri?' pri':'')+'" href="'+esc(href)+'" target="_blank" rel="noopener"><b>'+title+'</b><span>'+sub+'</span>'+ico("ext")+'</a>':'<div class="wo-addopt off"><b>'+title+'</b><span>'+sub+'</span><em class="wo-small">Link not set up yet</em></div>'; };
   sh.innerHTML='<div class="content" style="padding-top:calc(24px + env(safe-area-inset-top,0px))"><button class="close" type="button" data-close aria-label="Close" style="position:absolute;right:20px;top:20px">'+ico("close")+'</button>'+
@@ -1089,6 +1093,14 @@ function openAdd(){
 
 /* ================= routing ================= */
 function hashFor(){ return S.view==="home"?"":S.view==="city"?"city-"+S.city:S.view; }
+/* ---------- analytics: the app is one page, so tell GA about views and key actions ---------- */
+var _lastPV=null;
+function track(name, params){ try{ if (typeof window.gtag==="function") window.gtag("event", name, params||{}); }catch(e){} }
+function trackView(key, path, title){
+  if (_lastPV===null){ _lastPV=key; return; }   // the first view is already counted by GA on page load
+  if (key===_lastPV) return; _lastPV=key;
+  track("page_view",{page_location:location.origin+path, page_path:path, page_title:title});
+}
 function setHashQuiet(h){
   try{ if (location.hash.replace(/^#/,"")!==h){ S.skipHash=h; if (h) location.hash=h; else history.replaceState(null,"",location.pathname+location.search); } }catch(e){ S.skipHash=null; }
 }
@@ -1121,6 +1133,8 @@ function render(scroll){
   if (!S.ready){ v.innerHTML='<div class="wo-loading">Loading woman-owned places\u2026</div>'; return; }
   var html = S.view==="browse"?viewBrowse(): S.view==="map"?viewMap(): S.view==="cities"?viewCities(): S.view==="city"?viewCity(): S.view==="saved"?viewSaved(): S.view==="deals"?viewDeals(): viewHome();
   v.innerHTML=html; setNav();
+  var _vk=S.view+(S.view==="city"?"-"+S.city:""), _vp=S.view==="city"?"/"+S.city+"/":S.view==="home"?"/":"/#"+S.view;
+  trackView(_vk, _vp, S.view==="city"?"Woman-owned "+cityName(S.city):"Woman-Owned Map: "+S.view);
   if (S.view==="map") drawBigMap();
   if (S.view==="home"){ drawHomeMap(); var sc=document.getElementById("wo-spotcard"), sr=sc&&BYID[sc.getAttribute("data-open")]; if (sr && useG(sr)) fillGPhoto(sc, sr); }
   if (S.view==="city"){ drawCityMap(); loadTrips(); fillTrips(); }
@@ -1226,6 +1240,11 @@ root.addEventListener("input",function(e){
   if (id==="wo-dq"){ clearTimeout(tmr); tmr=setTimeout(function(){ S.dealq=e.target.value; var pos=e.target.selectionStart; render(); var n=document.getElementById("wo-dq"); if(n){n.focus(); try{n.setSelectionRange(pos,pos);}catch(x){}} },220); }
   if (id==="wo-cq"){ clearTimeout(tmr); tmr=setTimeout(function(){ S.cityq=e.target.value; render(); var n=document.getElementById("wo-cq"); if(n){n.focus(); n.setSelectionRange(n.value.length,n.value.length);} },180); }
 });
+root.addEventListener("click",function(e){
+  var a=e.target.closest&&e.target.closest("a[href]"); if(!a) return; var h=a.href||"";
+  var ev=/google\.[a-z.]+\/maps\/dir/.test(h)?"get_directions": /google\.[a-z.]+\/maps/.test(h)?"open_google_maps": /docs\.google\.com\/forms/.test(h)?"open_form": /woman-owned-trips/.test(h)?"trip_click": /beehiiv/.test(h)?"newsletter_click": /community\.sheswanderful\.com|\/join/.test(h)?"membership_click": a.classList.contains("wo-art")?"creator_content_click": "";
+  if (ev) track(ev,{link_url:h.slice(0,200), link_text:(a.innerText||"").trim().slice(0,80), place_id:S.openId||""});
+}, true);
 root.addEventListener("submit",function(e){ if (e.target.classList && e.target.classList.contains("wo-listform")) sendList(e); if (e.target.id==="wo-tipform") sendTip(e); if (e.target.id==="wo-reportform") sendReport(e); });
 root.addEventListener("change",function(e){
   if (e.target.id==="wo-tipphoto"){ var fl=e.target.files&&e.target.files[0]; document.getElementById("wo-tiprights").hidden=!fl; document.getElementById("wo-tipphotolbl").textContent=fl?fl.name:"Add a photo (optional)"; }
