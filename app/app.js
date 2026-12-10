@@ -1022,6 +1022,7 @@ function tripSlug(t){ return String(t).toLowerCase().replace(/[^a-z0-9]+/g,"-").
 function fillTrips(){
   var box=document.getElementById("wo-trips-city"); if(!box||!TRIPS||!TRIPS.length) return;
   var keys=[box.getAttribute("data-city"),box.getAttribute("data-country"),box.getAttribute("data-region")].filter(function(x){return x&&x.length>2;}).map(norm);
+  var AKA={"turkiye":"turkey","czechia":"czech republic","united kingdom":"england","myanmar (burma)":"myanmar"}; keys.slice().forEach(function(k){ if(AKA[k]) keys.push(AKA[k]); });
   var hits=TRIPS.filter(function(o){ var hay=norm(o.dest+" "+o.ctry); return keys.some(function(k){return hay.indexOf(k)>=0;}); }).slice(0,3);
   if(!hits.length){ box.innerHTML=""; return; }
   var url=C.tripsDirectoryUrl||"https://sheswanderful.com/woman-owned-trips", fmt=function(d){ var x=new Date(d); return isNaN(x)?"":x.toLocaleDateString("en-US",{month:"short",day:"numeric",year:"numeric"}); };
