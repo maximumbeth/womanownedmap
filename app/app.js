@@ -970,7 +970,7 @@ function sendTip(e){
 
 
 /* ---------- tourism boards and destinations ---------- */
-function partnersUrl(){ return C.partnersUrl||"https://sheswanderful.com/collaborate"; }
+function partnersUrl(){ return C.partnersUrl||"/destinations/"; }
 function partnersBand(){
   return '<section class="wo-sec"><div class="wo-partners">'+ico("globe")+
     '<div><span class="wo-eyebrow">For tourism boards and destinations</span><h3>Tell the stories of the women-owned businesses in your destination</h3>'+

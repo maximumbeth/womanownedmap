@@ -7,7 +7,9 @@ interactive map loaded on top for visitors. Run by GitHub Actions every night.
   python3 build.py            fetch the live feeds and build into ./site
   python3 build.py --local D  use D/listings.csv and D/cities.csv instead (for testing)
 """
-import csv, hashlib, io, json, os, re, shutil, sys, urllib.request
+import csv, hashlib, io, json, os, re, shutil, sys, urllib.parse, urllib.request
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "scripts"))
+import guidemap, embeds
 from datetime import date
 from html import escape
 
@@ -163,7 +165,7 @@ NAV = [("/", "Home"), ("/#browse", "Browse"), ("/#map", "Map"), ("/cities/", "Ci
        (S["trips_url"], "Trips"), ("/#saved", "My list"), ("/about/", "About")]
 
 
-def page(path, title, desc, body, jsonld=None, app_attrs="", noapp=False):
+def page(path, title, desc, body, jsonld=None, app_attrs="", noapp=False, image=""):
     canon = DOMAIN + path
     ld = "".join('<script type="application/ld+json">%s</script>\n' % json.dumps(x, ensure_ascii=False) for x in (jsonld or []))
     nav = "".join('<a href="%s">%s</a>' % (e(h), e(t)) for h, t in NAV)
@@ -185,7 +187,7 @@ def page(path, title, desc, body, jsonld=None, app_attrs="", noapp=False):
 <meta property="og:title" content="%(title)s">
 <meta property="og:description" content="%(desc)s">
 <meta property="og:url" content="%(canon)s">
-<meta property="og:image" content="%(domain)s/assets/share.jpg">
+<meta property="og:image" content="%(image)s">
 <meta name="twitter:card" content="summary_large_image">
 <link rel="icon" href="/assets/logo.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -204,11 +206,40 @@ def page(path, title, desc, body, jsonld=None, app_attrs="", noapp=False):
 </div>
 </div>
 <footer class="st-foot"><p><a href="/"><b>Woman-Owned Map</b></a> is a free directory of woman-owned places to visit, powered by <a href="https://sheswanderful.com">Wanderful</a>, the global community for women who travel.</p>
-<p><a href="%(news)s"><b>Get our newsletter</b></a> · <a href="/about/">About the map</a> · <a href="/cities/">All city guides</a> · <a href="%(trips)s">Woman-owned trips</a> · <a href="%(submit)s">Add a place</a> · <a href="https://sheswanderful.com/join">Become a member</a> · <a href="https://sheswanderful.com/collaborate">Partner with us</a></p></footer>
+<p><a href="%(news)s"><b>Get our newsletter</b></a> · <a href="/about/">About the map</a> · <a href="/cities/">All city guides</a> · <a href="%(trips)s">Woman-owned trips</a> · <a href="%(submit)s">Add a place</a> · <a href="https://sheswanderful.com/join">Become a member</a> · <a href="/destinations/">For destinations</a> · <a href="https://sheswanderful.com/collaborate">Partner with us</a></p></footer>
 %(app)s</body>
 </html>
-""" % dict(title=e(title), desc=e(desc), canon=e(canon), domain=DOMAIN, ga=ga(), ld=ld, attrs=app_attrs, nav=nav, body=body,
+""" % dict(title=e(title), desc=e(desc), canon=e(canon), domain=DOMAIN, image=e(share_img(image)), ga=ga(), ld=ld, attrs=app_attrs, nav=nav, body=body,
            app=app, av=AV, trips=e(S["trips_url"]), submit=e(S["submit_url"]), news=e(S.get("newsletter_url", "https://sheswanderful.beehiiv.com/subscribe")))
+
+
+def media_url(u):
+    """Photo links people paste (Google Drive, Dropbox) turned into direct image links."""
+    u = (u or "").strip()
+    m = re.search(r"drive\.google\.com/(?:file/d/|open\?id=|uc\?id=|thumbnail\?id=)([\w-]+)", u)
+    if m:
+        return "https://lh3.googleusercontent.com/d/%s=w1200" % m.group(1)
+    if "dropbox.com" in u:
+        return re.sub(r"[?&]dl=0", "", u).replace("www.dropbox.com", "dl.dropboxusercontent.com")
+    return u if u.startswith("http") else ""
+
+
+def share_img(u):
+    """The picture shown when a page link is shared (Substack, Facebook, iMessage...)."""
+    if not u:
+        return DOMAIN + "/assets/share.jpg"
+    return u if u.startswith("http") else DOMAIN + u
+
+
+def carto_key():
+    try:
+        m = re.search(r'cartoKey:\s*"([^"]*)"', open(os.path.join(ROOT, "app", "config.js")).read())
+        return m.group(1) if m and not m.group(1).startswith("PASTE_") else ""
+    except Exception:
+        return ""
+
+
+CARTO_KEY = carto_key()
 
 
 def write(path, html):
@@ -435,10 +466,16 @@ def main():
         body = ['<nav class="st-crumbs"><a href="/">Woman-Owned Map</a> › <a href="/cities/">City guides</a> › %s</nav>' % e(name),
                 '<section class="st-hero"><h1>Woman-owned %s</h1><p class="st-answer">%s</p>%s</section>'
                 % (e(place_name), e(answer), ('<p class="st-lede">%s</p>' % e(c["intro"])) if c.get("intro") else "")]
+        share = media_url(c.get("hero_photo_url"))
         if c.get("siren_guide_url"):
-            body.append('<section class="st-siren"><p class="st-eyebrow">A Siren Guide, free for Wanderful members</p><h2><a href="%s">%s</a></h2><p>%s</p><p><a href="%s">Read the guide</a></p></section>'
+            gm = guidemap.make(g, name, [r for r in rs if r.get("lat") and r.get("lng")], os.path.join(SITE, "assets", "guidemaps"),
+                               CARTO_KEY, title=c.get("siren_guide_title") or ("Woman-owned " + name), eyebrow="A Siren Guide")
+            if gm:
+                share = "/assets/guidemaps/%s-og.png" % g
+            body.append('<section class="st-siren"><p class="st-eyebrow">A Siren Guide, free for Wanderful members</p><h2><a href="%s">%s</a></h2><p>%s</p><p><a href="%s">Read the guide</a>%s</p></section>'
                         % (e(c["siren_guide_url"]), e(c.get("siren_guide_title") or "The Siren guide to " + name),
-                           e(c.get("siren_guide_blurb") or "Reporting on the women shaping travel in %s." % name), e(c["siren_guide_url"])))
+                           e(c.get("siren_guide_blurb") or "Reporting on the women shaping travel in %s." % name), e(c["siren_guide_url"]),
+                           (' · <a href="/assets/guidemaps/%s.png">Map of these places (picture)</a>' % g) if gm else ""))
         for label, items in sorted(counts.items(), key=lambda kv: -len(kv[1])):
             body.append('<section><h2>%s in %s</h2><ul class="st-list">%s</ul></section>' % (e(label), e(name), "".join(place_item(r) for r in items)))
         ca = [a for a in arts_for_city(g) if not VID_RE.search(a.get("url", ""))]
@@ -458,13 +495,15 @@ def main():
                         % (e(name), e(c.get("hub_about") or "Wanderful's local hub hosts meetups at places in this guide and shares local tips."),
                            e(c["local_hub_url"]), e(c.get("local_hub_name") or "Wanderful local hub")))
         body.append('<section><h2>Wrote about %s?</h2><p>Travel creators: <a href="https://docs.google.com/forms/d/e/1FAIpQLSeW3ceuCHqFmRNCuXV7qP1NkP6caQ8dYJmPfuI9LzB6UnhuNQ/viewform">share your article</a> about a woman-owned place here, and we may feature it on this guide with a link back to you.</p></section>' % e(name))
+        body.append('<section><h2>Put this guide on your website</h2><p>Tourism boards, hotels and local partners can embed a live map of woman-owned %s for free. <a href="/destinations/?city=%s">Get the embed code</a>.</p></section>' % (e(name), e(g)))
         body.append('<section><h2>Know a woman-owned place in %s we\'re missing?</h2><p><a href="%s">Add it to the map</a>. It takes about two minutes.</p></section>' % (e(name), e(S["submit_url"])))
         ld = [crumbs([("Woman-Owned Map", "/"), ("City guides", "/cities/"), (name, "/%s/" % g)]),
               {"@context": "https://schema.org", "@type": "ItemList", "name": "Woman-owned places in " + place_name, "numberOfItems": len(rs),
                "itemListElement": [{"@type": "ListItem", "position": i + 1, "url": DOMAIN + place_url(r), "name": r["name"]} for i, r in enumerate(rs)]}]
         desc = "%s in %s, with owners' names, a map and walking routes. %s." % (plural(len(rs), "woman-owned place"), place_name, summary[0].upper() + summary[1:])
-        write("/%s/" % g, page("/%s/" % g, ("Woman-owned %s: %s to visit" % (name, plural(len(rs), "place"))) + (" | Woman-Owned Map" if len(name) < 18 else ""), desc[:300], "\n".join(body), ld, 'data-city="%s"' % e(g)))
+        write("/%s/" % g, page("/%s/" % g, ("Woman-owned %s: %s to visit" % (name, plural(len(rs), "place"))) + (" | Woman-Owned Map" if len(name) < 18 else ""), desc[:300], "\n".join(body), ld, 'data-city="%s"' % e(g), image=share))
         urls.append("/%s/" % g)
+        write("/embed/%s/" % g, embeds.city_page(DOMAIN, g, name, region, rs, place_url, CARTO_KEY, S.get("google_analytics_id", "")))
 
     # --- place pages ---
     seen = set()
@@ -535,7 +574,10 @@ def main():
         if len(title) + 18 <= 65:
             title += " | Woman-Owned Map"
         faq = {"@context": "https://schema.org", "@type": "FAQPage", "mainEntity": [{"@type": "Question", "name": q, "acceptedAnswer": {"@type": "Answer", "text": a}} for q, a in qa]}
-        write(u, page(u, title, desc[:300], body, [crumbs(trail), biz_ld(r), faq], attrs))
+        pimg = media_url(r.get("photo_url")) or (("/assets/guidemaps/%s-og.png" % g) if g and os.path.exists(os.path.join(SITE, "assets", "guidemaps", g + "-og.png")) else "")
+        write(u, page(u, title, desc[:300], body, [crumbs(trail), biz_ld(r), faq], attrs, image=pimg))
+        if r.get("listing_type") in ("Place", "Tour"):
+            write("/embed/place/%s/" % slugify(r["listing_id"]), embeds.place_page(DOMAIN, r, u, media_url(r.get("photo_url")), where, label, S.get("google_analytics_id", "")))
         old = (r.get("old_seeker_slug") or "").strip().strip("/")
         if old and re.fullmatch(r"[A-Za-z0-9_\-]+/[A-Za-z0-9_\-.,%]+", old):
             moved("/place/%s/" % old, u)
@@ -630,6 +672,57 @@ def main():
                               "Free graphics, website badges and caption ideas for woman-owned businesses listed on the Woman-Owned Map.",
                               "\n".join(pk), [crumbs([("Woman-Owned Map", "/"), ("Promo kit", "/promo-kit/")])], noapp=True))
     urls.append("/promo-kit/")
+
+    # --- for destinations and tourism boards ---
+    # DRAFT COPY: Beth to rewrite in her own words.
+    picker = {"cities": [{"g": g, "n": cname(g), "c": len(guides[g])} for g in sorted(guides, key=cname)],
+              "places": [{"id": slugify(r["listing_id"]), "n": r["name"], "g": r.get("city_guide", "")} for r in places if r.get("city_guide") in guides]}
+    sticker = ("mailto:team@sheswanderful.com?subject=" + urllib.parse.quote("Woman-Owned Map sticker kit request") + "&body=" + urllib.parse.quote(
+        "Organization:\nDestination:\nYour name and role:\nAbout how many woman-owned businesses would get a sticker:\nMailing address for the kit:\nAnything else we should know:\n"))
+    contact = "mailto:team@sheswanderful.com?subject=" + urllib.parse.quote("Woman-Owned Map: adding businesses in our destination")
+    ds = ['<div class="ab">',
+          '<section class="ab-hero"><div><span class="ab-eyebrow">For destinations and tourism boards</span><h1>Help travelers find the women-owned businesses in your destination</h1>'
+          '<p class="ab-lede">The Woman-Owned Map is a free guide to woman-owned places to eat, stay, shop and explore, built by Wanderful, the global community for women who travel. Put your destination\'s guide on your website, send us the businesses we\'re missing, and give your woman-owned businesses a window sticker so visitors can spot them.</p>'
+          '<p class="ab-links"><a class="ab-btn ab-pri" href="#embed">Embed a map</a><a class="ab-btn" href="#listings">Add your businesses</a><a class="ab-btn" href="#stickers">Get a sticker kit</a></p></div>'
+          '<figure class="ab-fig"><img src="/assets/photos/banner_view.webp" alt="Travelers exploring a city" loading="lazy"></figure></section>',
+          '<section class="ab-join" id="embed"><h2>1. Embed a map on your website</h2>'
+          '<p>Pick your destination to get a live map of its woman-owned places, or a card for a single business. Copy the code and paste it into any page that accepts HTML (WordPress, Squarespace, Wix, Webflow and most tourism CMSs). It updates on its own as we add places.</p>'
+          '<div class="ds-pick"><label>City guide <select id="ds-city"></select></label><label>Or one business <select id="ds-place"><option value="">The whole city guide</option></select></label>'
+          '<label class="ds-check"><input type="checkbox" id="ds-list" checked> Show the list of places under the map</label></div>'
+          '<div class="ds-out"><div><iframe id="ds-prev" title="Preview" style="width:100%;height:560px;border:0;border-radius:14px;background:#fff" loading="lazy"></iframe></div>'
+          '<div><h3>Your embed code</h3><textarea id="ds-code" readonly rows="7" style="width:100%;font:13px/1.4 monospace;padding:12px;border-radius:12px;border:1px solid #CFE0E3;background:#F4F8F8"></textarea>'
+          '<p class="ab-links"><button class="ab-btn ab-pri" type="button" id="ds-copy">Copy code</button></p>'
+          '<p class="wo-small">Don\'t see your destination? Every city with two or more listings gets a guide. Send us your businesses below and we\'ll build yours.</p></div></div></section>',
+          '<section class="ab-split" id="listings"><div><h2>2. Add more of your businesses</h2>'
+          '<p>Have a list of woman-owned businesses, a certification program or a women in business network? Send it our way. We\'ll check each business is at least 50%% woman-owned and has a place visitors can go, then add it to the map, free.</p>'
+          '<p>A spreadsheet or document with each business\'s name, address and website is perfect. Owners and travelers can also add places one at a time.</p>'
+          '<p class="ab-links"><a class="ab-btn ab-pri" href="%s">Email us your list</a><a class="ab-btn" href="%s">Add a single place</a></p></div>'
+          '<div><h2 id="stickers">3. Apply for a sticker kit</h2>'
+          '<p>Our "Find us on the Woman-Owned Map" window stickers help visitors spot woman-owned businesses as they walk around, and lead them to the rest of your destination\'s guide. Tell us about your destination and roughly how many businesses you\'d like to reach, and we\'ll be in touch about a kit to share with them.</p>'
+          '<p class="ab-links"><a class="ab-btn ab-pri" href="%s">Apply for a sticker kit</a><a class="ab-btn" href="/promo-kit/">See the business promo kit</a></p></div></section>'
+          % (e(contact), e(S["submit_url"]), e(sticker)),
+          '<section class="ab-news"><div><h2>Want to go further?</h2><p>Wanderful partners with destinations on creator campaigns, Siren travel guides, group trips and events like the Women in Travel Summit, all centered on the women who shape travel.</p></div>'
+          '<p class="ab-links"><a class="ab-btn ab-pri" href="https://sheswanderful.com/collaborate">Partner with Wanderful</a></p></section>',
+          '</div>',
+          '<style>.ds-pick{display:flex;flex-wrap:wrap;gap:14px;margin:16px 0}.ds-pick label{display:grid;gap:4px;font-weight:600;font-size:14px}'
+          '.ds-pick select{font:inherit;padding:9px 10px;border-radius:10px;border:1px solid #CFE0E3;min-width:240px;background:#fff}'
+          '.ds-pick .ds-check{display:flex;align-items:center;gap:8px;align-self:end}.ds-out{display:grid;grid-template-columns:1.3fr 1fr;gap:28px;align-items:start}'
+          '@media(max-width:820px){.ds-out{grid-template-columns:1fr}}</style>',
+          '<script>(function(){var D=%s,c=document.getElementById("ds-city"),pl=document.getElementById("ds-place"),li=document.getElementById("ds-list"),pv=document.getElementById("ds-prev"),cd=document.getElementById("ds-code");'
+          'c.innerHTML=D.cities.map(function(x){return \'<option value="\'+x.g+\'">\'+x.n.replace(/</g,"&lt;")+" ("+x.c+")</option>";}).join("");'
+          'var q=(location.search.match(/[?&]city=([\\w-]+)/)||[])[1];if(q)c.value=q;'
+          'function fill(){pl.innerHTML=\'<option value="">The whole city guide</option>\'+D.places.filter(function(p){return p.g===c.value;}).sort(function(a,b){return a.n.localeCompare(b.n);}).map(function(p){return \'<option value="\'+p.id+\'">\'+p.n.replace(/</g,"&lt;")+"</option>";}).join("");}'
+          'function show(){var one=pl.value,name=one?pl.options[pl.selectedIndex].text:c.options[c.selectedIndex].text.replace(/ \\(\\d+\\)$/,""),'
+          'src=one?"%s/embed/place/"+one+"/":"%s/embed/"+c.value+"/"+(li.checked?"":"?list=0"),h=one?460:(li.checked?600:440);li.disabled=!!one;'
+          'pv.src=src;pv.style.height=h+"px";cd.value=\'<iframe src="\'+src+\'" width="100%%" height="\'+h+\'" style="border:0;border-radius:12px;max-width:\'+(one?"520px":"100%%")+\'" loading="lazy" title="Woman-owned \'+name.replace(/"/g,"")+\' on the Woman-Owned Map"></iframe>\';}'
+          'c.onchange=function(){fill();show();};pl.onchange=show;li.onchange=show;fill();show();'
+          'document.getElementById("ds-copy").onclick=function(){cd.select();try{navigator.clipboard.writeText(cd.value);}catch(e){document.execCommand("copy");}this.textContent="Copied!";var b=this;setTimeout(function(){b.textContent="Copy code";},1600);'
+          'if(window.gtag)gtag("event","embed_code_copy",{city:c.value,place:pl.value});};})();</script>'
+          % (json.dumps(picker, ensure_ascii=False).replace("</", "<\\/"), DOMAIN, DOMAIN)]
+    write("/destinations/", page("/destinations/", "For destinations and tourism boards | Woman-Owned Map",
+                                 "Embed a free map of woman-owned businesses on your destination's website, send us more businesses to list, and apply for a Woman-Owned Map sticker kit.",
+                                 "\n".join(ds), [crumbs([("Woman-Owned Map", "/"), ("For destinations", "/destinations/")])], noapp=True))
+    urls.append("/destinations/")
 
     # --- short links ---
     for path, to in S.get("short_links", {}).items():
