@@ -468,7 +468,7 @@ def main():
                 % (e(place_name), e(answer), ('<p class="st-lede">%s</p>' % e(c["intro"])) if c.get("intro") else "")]
         share = media_url(c.get("hero_photo_url"))
         if c.get("siren_guide_url"):
-            gm = guidemap.make(g, name, [r for r in rs if r.get("lat") and r.get("lng")], os.path.join(SITE, "assets", "guidemaps"),
+            gm = guidemap.make(g, name, [r for r in rs + [o for o in others if o.get("city_guide") == g and o.get("listing_type") == "Tour"] if r.get("lat") and r.get("lng")], os.path.join(SITE, "assets", "guidemaps"),
                                CARTO_KEY, title=c.get("siren_guide_title") or ("Woman-owned " + name), eyebrow="A Siren Guide", siren=True)
             if gm:
                 share = "/assets/guidemaps/%s-og.png" % g
