@@ -364,6 +364,7 @@ function shell(){
          '<button type="button" data-go="saved" class="wo-moreonly">'+ico("heart")+'<span><b>My list</b><small>Places you saved</small></span></button>'+
          '<button type="button" data-go="add" class="wo-moreonly">'+ico("plus")+'<span><b>Add a place</b><small>Free for woman-owned businesses</small></span></button>'+
          '<a href="/about/">'+ico("info")+'<span><b>About the map</b><small>How it works and who\u2019s behind it</small></span></a>'+
+         '<a href="/destinations/">'+ico("globe")+'<span><b>For destinations</b><small>Embed a map, add your businesses, get stickers</small></span></a>'+
        '</div></div>'+
      navbtn("saved","heart","My list",'<span class="wo-badge" id="wo-savedn" hidden>0</span>').replace('class="wo-navbtn"','class="wo-navbtn wo-iconly" title="My list"')+
      '<button class="wo-navbtn wo-add" type="button" data-go="add">'+ico("plus")+'<span>Add<span class="lg"> a place</span></span></button>'+

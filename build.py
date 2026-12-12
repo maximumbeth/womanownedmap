@@ -162,7 +162,7 @@ def ga():
 
 
 NAV = [("/", "Home"), ("/#browse", "Browse"), ("/#map", "Map"), ("/cities/", "Cities"), ("/#deals", "Deals"),
-       (S["trips_url"], "Trips"), ("/#saved", "My list"), ("/about/", "About")]
+       (S["trips_url"], "Trips"), ("/#saved", "My list"), ("/about/", "About"), ("/destinations/", "For destinations")]
 
 
 def page(path, title, desc, body, jsonld=None, app_attrs="", noapp=False, image=""):
@@ -206,7 +206,7 @@ def page(path, title, desc, body, jsonld=None, app_attrs="", noapp=False, image=
 </div>
 </div>
 <footer class="st-foot"><p><a href="/"><b>Woman-Owned Map</b></a> is a free directory of woman-owned places to visit, powered by <a href="https://sheswanderful.com">Wanderful</a>, the global community for women who travel.</p>
-<p><a href="%(news)s"><b>Get our newsletter</b></a> · <a href="/about/">About the map</a> · <a href="/cities/">All city guides</a> · <a href="%(trips)s">Woman-owned trips</a> · <a href="%(submit)s">Add a place</a> · <a href="https://sheswanderful.com/join">Become a member</a> · <a href="/destinations/">For destinations</a> · <a href="https://sheswanderful.com/collaborate">Partner with us</a></p></footer>
+<p><a href="%(news)s"><b>Get our newsletter</b></a> · <a href="/about/">About the map</a> · <a href="/cities/">All city guides</a> · <a href="%(trips)s">Woman-owned trips</a> · <a href="%(submit)s">Add a place</a> · <a href="https://sheswanderful.com/join">Become a member</a> · <a href="/destinations/">For destinations and partners</a></p></footer>
 %(app)s</body>
 </html>
 """ % dict(title=e(title), desc=e(desc), canon=e(canon), domain=DOMAIN, image=e(share_img(image)), ga=ga(), ld=ld, attrs=app_attrs, nav=nav, body=body,
@@ -681,10 +681,10 @@ def main():
         "Organization:\nDestination:\nYour name and role:\nAbout how many woman-owned businesses would get a sticker:\nMailing address for the kit:\nAnything else we should know:\n"))
     contact = "mailto:team@sheswanderful.com?subject=" + urllib.parse.quote("Woman-Owned Map: adding businesses in our destination")
     ds = ['<div class="ab">',
-          '<section class="ab-hero"><div><span class="ab-eyebrow">For destinations and tourism boards</span><h1>Help travelers find the women-owned businesses in your destination</h1>'
+          '<section class="ab-hero"><div><span class="ab-eyebrow">For destinations and tourism boards · 100% free</span><h1>Get your woman-owned businesses on the world\'s first interactive map of them</h1>'
           '<p class="ab-lede">The Woman-Owned Map is a free guide to woman-owned places to eat, stay, shop and explore, built by Wanderful, the global community for women who travel. Put your destination\'s guide on your website, send us the businesses we\'re missing, and give your woman-owned businesses a window sticker so visitors can spot them.</p>'
           '<p class="ab-links"><a class="ab-btn ab-pri" href="#embed">Embed a map</a><a class="ab-btn" href="#listings">Add your businesses</a><a class="ab-btn" href="#stickers">Get a sticker kit</a></p></div>'
-          '<figure class="ab-fig"><img src="/assets/photos/banner_view.webp" alt="Travelers exploring a city" loading="lazy"></figure></section>',
+          '<figure class="ab-fig"><img src="/assets/photos/about-wits-party.webp" alt="Wanderful members together at the Women in Travel Summit" loading="lazy"></figure></section>',
           '<section class="ab-join" id="embed"><h2>1. Embed a map on your website</h2>'
           '<p>Pick your destination to get a live map of its woman-owned places, or a card for a single business. Copy the code and paste it into any page that accepts HTML (WordPress, Squarespace, Wix, Webflow and most tourism CMSs). It updates on its own as we add places.</p>'
           '<div class="ds-pick"><label>City guide <select id="ds-city"></select></label><label>Or one business <select id="ds-place"><option value="">The whole city guide</option></select></label>'
@@ -701,8 +701,13 @@ def main():
           '<p>Our "Find us on the Woman-Owned Map" window stickers help visitors spot woman-owned businesses as they walk around, and lead them to the rest of your destination\'s guide. Tell us about your destination and roughly how many businesses you\'d like to reach, and we\'ll be in touch about a kit to share with them.</p>'
           '<p class="ab-links"><a class="ab-btn ab-pri" href="%s">Apply for a sticker kit</a><a class="ab-btn" href="/promo-kit/">See the business promo kit</a></p></div></section>'
           % (e(contact), e(S["submit_url"]), e(sticker)),
-          '<section class="ab-news"><div><h2>Want to go further?</h2><p>Wanderful partners with destinations on creator campaigns, Siren travel guides, group trips and events like the Women in Travel Summit, all centered on the women who shape travel.</p></div>'
-          '<p class="ab-links"><a class="ab-btn ab-pri" href="https://sheswanderful.com/collaborate">Partner with Wanderful</a></p></section>',
+          '<section class="ab-join" id="partner"><span class="ab-eyebrow">Optional · go further with us</span><h2>Tell the stories of the women behind your destination</h2>'
+          '<p>Listing is always free. For destinations that want to do more, we start with a campaign to Wanderful\'s travelers and creators, then add:</p>'
+          '<ul class="ab-cards">'
+          '<li class="ab-card"><h3>Siren story and city guide</h3><p>A reported feature in Siren, our publication about women shaping travel, plus a companion city guide, built around a visit.</p></li>'
+          '<li class="ab-card"><h3>85 Percent podcast episode</h3><p>Beth Santos interviews a local woman business owner on 85 Percent: A Wanderful Podcast.</p></li>'
+          '<li class="ab-card"><h3>Branded map guide</h3><p>Your own curated guide on the Woman-Owned Map, with a featured spot on your city page and a map you can embed anywhere.</p></li>'
+          '</ul><p class="ab-links"><a class="ab-btn ab-pri" href="mailto:partnerships@sheswanderful.com?subject=Destination%20partnership">Let\'s talk: partnerships@sheswanderful.com</a><a class="ab-btn" href="https://sheswanderful.com/collaborate">All the ways to partner with Wanderful</a></p></section>',
           '</div>',
           '<style>.ds-pick{display:flex;flex-wrap:wrap;gap:14px;margin:16px 0}.ds-pick label{display:grid;gap:4px;font-weight:600;font-size:14px}'
           '.ds-pick select{font:inherit;padding:9px 10px;border-radius:10px;border:1px solid #CFE0E3;min-width:240px;background:#fff}'
