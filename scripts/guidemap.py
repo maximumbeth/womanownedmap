@@ -108,7 +108,7 @@ def _wrap(d, text, font, width):
 
 def make(slug, city, places, out_dir, key="", title="", eyebrow="Woman-Owned Map", siren=False):
     head, accent, pin, ink = (DEEP, LIGHT, MID, "#0B4F61") if siren else (INK, PINK, None, INK)
-    style, tint = ("positron", LIGHT) if siren else ("voyager", None)
+    style, tint = ("light_all", LIGHT) if siren else ("voyager", None)
     try:
         from PIL import Image, ImageDraw
         pts = []
