@@ -705,6 +705,7 @@ def main():
           '<p>Listing is always free. For destinations that want to do more, we start with a campaign to Wanderful\'s travelers and creators, then add:</p>'
           '<ul class="ab-cards">'
           '<li class="ab-card"><h3>Siren story and city guide</h3><p>A reported feature in Siren, our publication about women shaping travel, plus a companion city guide, built around a visit.</p></li>'
+          '<li class="ab-card"><h3>Wander Woman episode</h3><p>A destination episode of Wander Woman, the travel series hosted by Beth Santos, filmed on location with the women who make the place.</p></li>'
           '<li class="ab-card"><h3>85 Percent podcast episode</h3><p>Beth Santos interviews a local woman business owner on 85 Percent: A Wanderful Podcast.</p></li>'
           '<li class="ab-card"><h3>Branded map guide</h3><p>Your own curated guide on the Woman-Owned Map, with a featured spot on your city page and a map you can embed anywhere.</p></li>'
           '</ul><p class="ab-links"><a class="ab-btn ab-pri" href="mailto:partnerships@sheswanderful.com?subject=Destination%20partnership">Let\'s talk: partnerships@sheswanderful.com</a><a class="ab-btn" href="https://sheswanderful.com/collaborate">All the ways to partner with Wanderful</a></p></section>',
