@@ -435,6 +435,10 @@ def main():
         body = ['<nav class="st-crumbs"><a href="/">Woman-Owned Map</a> › <a href="/cities/">City guides</a> › %s</nav>' % e(name),
                 '<section class="st-hero"><h1>Woman-owned %s</h1><p class="st-answer">%s</p>%s</section>'
                 % (e(place_name), e(answer), ('<p class="st-lede">%s</p>' % e(c["intro"])) if c.get("intro") else "")]
+        if c.get("siren_guide_url"):
+            body.append('<section class="st-siren"><p class="st-eyebrow">A Siren Guide, free for Wanderful members</p><h2><a href="%s">%s</a></h2><p>%s</p><p><a href="%s">Read the guide</a></p></section>'
+                        % (e(c["siren_guide_url"]), e(c.get("siren_guide_title") or "The Siren guide to " + name),
+                           e(c.get("siren_guide_blurb") or "Reporting on the women shaping travel in %s." % name), e(c["siren_guide_url"])))
         for label, items in sorted(counts.items(), key=lambda kv: -len(kv[1])):
             body.append('<section><h2>%s in %s</h2><ul class="st-list">%s</ul></section>' % (e(label), e(name), "".join(place_item(r) for r in items)))
         ca = [a for a in arts_for_city(g) if not VID_RE.search(a.get("url", ""))]

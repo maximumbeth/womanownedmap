@@ -690,11 +690,18 @@ function cityHub(g, c){
 }
 function cityKnow(g, c){
   var items=[["Getting there",c.getting_there],["Getting around",c.getting_around],["Good to know",c.good_to_know]].filter(function(x){return x[1];});
-  if (!items.length && !c.siren_guide_url) return "";
+  if (!items.length) return "";
   return '<section class="wo-sec">'+sechead("Before you go","Know before you go")+'<div class="wo-know">'+
     items.map(function(x){return '<div><b>'+x[0]+'</b><p>'+esc(x[1])+'</p></div>';}).join("")+
-    (c.siren_guide_url?'<a class="wo-sirenlink" href="'+esc(url(c.siren_guide_url))+'" target="_blank" rel="noopener"><span class="wo-eyebrow">Siren travel guide</span><b>Read the full '+esc(cityName(g))+' guide</b><span>Reporting on the women shaping travel here \u2192</span></a>':'')+
     '</div></section>';
+}
+function citySiren(g, c){
+  if (!c.siren_guide_url) return "";
+  return '<a class="wo-sirenfeature" href="'+esc(url(c.siren_guide_url))+'" target="_blank" rel="noopener">'+
+    '<span class="wo-eyebrow">A Siren Guide \u00b7 free for Wanderful members</span>'+
+    '<b>'+esc(c.siren_guide_title||("The Siren guide to "+cityName(g)))+'</b>'+
+    '<span>'+esc(c.siren_guide_blurb||("Reporting on the women shaping travel in "+cityName(g)+", with a walking route and where to spend your money."))+'</span>'+
+    '<span class="wo-sirencta">Read the guide \u2192</span></a>';
 }
 function viewCity(){
   var g=S.city, c=CITIES[g]||{}, rows=sortRows(DATA.filter(function(r){return r.city_guide===g;})), color=cityColor(g);
@@ -716,6 +723,7 @@ function viewCity(){
   var gids=rows.filter(geo).slice(0,30).map(function(r){return r.listing_id;}).join(".");
   h+='<section class="wo-emailme wo-guidemail" id="wo-guidemail" hidden><div><span class="wo-eyebrow">Planning a trip?</span><h3>Get the '+esc(cityName(g))+' guide in your inbox</h3><p class="wo-small" style="color:#C8DDE2">We\u2019ll email you the top woman-owned places in '+esc(cityName(g))+' with a walking route in Google Maps, so it\u2019s on your phone when you land.</p></div>'+
      emailFields("Email me the guide").replace('<form class="wo-listform"','<form class="wo-listform" data-saved="'+esc(gids)+'" data-title="Woman-owned '+esc(cityName(g))+'" data-mode="walking"')+'</section>';
+  h+=citySiren(g,c);
   h+=cityHub(g,c);
   h+=cityDeals(g,rows);
   var mapped=rows.filter(geo).length, legend={};
@@ -1243,7 +1251,7 @@ root.addEventListener("input",function(e){
 });
 root.addEventListener("click",function(e){
   var a=e.target.closest&&e.target.closest("a[href]"); if(!a) return; var h=a.href||"";
-  var ev=/resy\.com|opentable\.|exploretock\.com|sevenrooms\.com/.test(h)?"reserve_click": /google\.[a-z.]+\/maps\/dir/.test(h)?"get_directions": /google\.[a-z.]+\/maps/.test(h)?"open_google_maps": /docs\.google\.com\/forms/.test(h)?"open_form": /woman-owned-trips/.test(h)?"trip_click": /beehiiv/.test(h)?"newsletter_click": /community\.sheswanderful\.com|\/join/.test(h)?"membership_click": a.classList.contains("wo-art")?"creator_content_click": "";
+  var ev=/resy\.com|opentable\.|exploretock\.com|sevenrooms\.com/.test(h)?"reserve_click": /google\.[a-z.]+\/maps\/dir/.test(h)?"get_directions": /google\.[a-z.]+\/maps/.test(h)?"open_google_maps": /docs\.google\.com\/forms/.test(h)?"open_form": /woman-owned-trips/.test(h)?"trip_click": /substack\.com/.test(h)?"siren_guide_click": /beehiiv/.test(h)?"newsletter_click": /community\.sheswanderful\.com|\/join/.test(h)?"membership_click": a.classList.contains("wo-art")?"creator_content_click": "";
   if (ev) track(ev,{link_url:h.slice(0,200), link_text:(a.innerText||"").trim().slice(0,80), place_id:S.openId||""});
 }, true);
 root.addEventListener("submit",function(e){ if (e.target.classList && e.target.classList.contains("wo-listform")) sendList(e); if (e.target.id==="wo-tipform") sendTip(e); if (e.target.id==="wo-reportform") sendReport(e); });
