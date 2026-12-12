@@ -469,7 +469,7 @@ def main():
         share = media_url(c.get("hero_photo_url"))
         if c.get("siren_guide_url"):
             gm = guidemap.make(g, name, [r for r in rs if r.get("lat") and r.get("lng")], os.path.join(SITE, "assets", "guidemaps"),
-                               CARTO_KEY, title=c.get("siren_guide_title") or ("Woman-owned " + name), eyebrow="A Siren Guide")
+                               CARTO_KEY, title=c.get("siren_guide_title") or ("Woman-owned " + name), eyebrow="A Siren Guide", siren=True)
             if gm:
                 share = "/assets/guidemaps/%s-og.png" % g
             body.append('<section class="st-siren"><p class="st-eyebrow">A Siren Guide, free for Wanderful members</p><h2><a href="%s">%s</a></h2><p>%s</p><p><a href="%s">Read the guide</a>%s</p></section>'
