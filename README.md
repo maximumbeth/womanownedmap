@@ -25,5 +25,6 @@ Approve a listing in the master sheet, and it gets its own page on the next buil
 ## Common changes
 
 - **Google Analytics:** put the Measurement ID (starts with `G-`) in `site.json`.
+- **Renamed a city guide?** Add the old and new slugs to `guide_moves` in `site.json` (for example `"portland": "portland-or"`) so old links and Google results still land on the guide.
 - **Map settings** such as form links, deal links or the membership pitch: edit `app/config.js`.
 - **Test a build on your computer:** `python3 build.py`, then open `site/index.html` through a local web server.

@@ -734,6 +734,11 @@ def main():
     for path, to in S.get("short_links", {}).items():
         short_link(path, to)
 
+    # --- renamed city guides (old address -> new guide slug, set in site.json) ---
+    for old_g, new_g in S.get("guide_moves", {}).items():
+        if new_g in guides and old_g not in guides:
+            moved("/%s/" % old_g.strip("/"), "/%s/" % new_g.strip("/"))
+
     # --- 404, sitemap, robots, llms.txt ---
     write("/404.html", page("/404.html", "Page not found | Woman-Owned Map", "This page isn't on the map.",
                             '<script>if(/^\\/place\\//.test(location.pathname))location.replace("/");</script><section class="st-hero"><h1>That page isn\'t on the map</h1><p><a href="/">Go to the Woman-Owned Map</a> or <a href="/cities/">browse city guides</a>.</p></section>', noapp=True).replace('<link rel="canonical" href="%s/404.html">' % DOMAIN, ""))
