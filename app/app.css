@@ -792,3 +792,12 @@
 #wo-app .wo-cityduo .wo-dealband p{font-size:15px}
 @media (max-width:860px){#wo-app .wo-cityduo{grid-template-columns:1fr}}
 @media (max-width:640px){#wo-app .wo-cityduo .wo-hub.hasimg{grid-template-columns:1fr;grid-template-rows:auto}#wo-app .wo-cityduo .wo-hub.hasimg img{grid-row:auto;height:150px}#wo-app .wo-cityduo .wo-hub.hasimg > div{padding:14px 16px 4px}#wo-app .wo-cityduo .wo-hub.hasimg > a{margin:0 16px 16px}}
+/* Nearby afternoon plan, per-place guide email, one-day route card */
+.wo-info.wo-plan .wo-quick{display:flex;flex-wrap:wrap;gap:8px;margin-top:2px;padding-left:32px}
+.wo-placemail{margin-top:6px}
+.wo-placemail{grid-template-columns:1fr}
+#wo-app .wo-placemail h3{font-size:24px}
+.wo-daycta{margin-top:18px}
+#wo-app .wo-daycard{display:grid;gap:4px;text-decoration:none;background:var(--teal-wash);border:1px solid var(--line);border-radius:20px;padding:18px 22px;color:var(--ink)}
+.wo-daycard b{font-family:var(--display);font-weight:400;font-size:24px}
+.wo-daycard span{display:flex;align-items:center;gap:6px}

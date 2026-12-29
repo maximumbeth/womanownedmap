@@ -26,5 +26,7 @@ Approve a listing in the master sheet, and it gets its own page on the next buil
 
 - **Google Analytics:** put the Measurement ID (starts with `G-`) in `site.json`.
 - **Renamed a city guide?** Add the old and new slugs to `guide_moves` in `site.json` (for example `"portland": "portland-or"`) so old links and Google results still land on the guide.
+- **One-day walking routes** (`/<city>/one-day/`): the build picks a walkable day for each city guide from places that are close together (coffee or a bakery, a few places to browse, lunch, and a drink or dinner). To choose the stops yourself, add a `day_stops` column to the City guides tab and list the listing_ids in walking order. Optional `day_title` and `day_intro` columns replace the page's heading and opening paragraph.
+- **Nearby places** on each place page come from the lat/lng in the sheet: anything within about a 25-minute walk.
 - **Map settings** such as form links, deal links or the membership pitch: edit `app/config.js`.
 - **Test a build on your computer:** `python3 build.py`, then open `site/index.html` through a local web server.

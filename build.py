@@ -9,7 +9,7 @@ interactive map loaded on top for visitors. Run by GitHub Actions every night.
 """
 import csv, hashlib, io, json, os, re, shutil, sys, urllib.parse, urllib.request
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "scripts"))
-import guidemap, embeds
+import guidemap, embeds, oneday
 from datetime import date
 from html import escape
 
@@ -266,6 +266,29 @@ def moved(old_path, new_path):
     open(fp, "w").write(html)
 
 
+def list_endpoint():
+    m = re.search(r'listEndpoint:\s*"([^"]+)"', open(os.path.join(ROOT, "app", "config.js")).read())
+    return m.group(1) if m and not m.group(1).startswith("PASTE_") else ""
+
+
+def day_email(city, ids, title, page_url):
+    """An email box for pages without the map app: sends the route the same way the app sends a saved list."""
+    ep = list_endpoint()
+    if not ep:
+        return ""
+    return ('<section class="st-dayemail" id="st-dayemail"><h2>Get this route in your inbox</h2>'
+            '<p>We\'ll email you every stop with a walking route in Google Maps, so it\'s on your phone when you land in %s.</p>'
+            '<form data-ep="%s" data-saved="%s" data-title="%s" data-page="%s" novalidate>'
+            '<input name="email" type="email" required placeholder="you@example.com" aria-label="Email address" autocomplete="email"> <button type="submit">Email me the route</button>'
+            '<label><input name="optin" type="checkbox"> Also send me Wanderful\'s newsletter with new woman-owned places and member deals. Unsubscribe any time.</label>'
+            '<p class="st-msg" role="status"></p></form></section>'
+            '<script>document.querySelectorAll(".st-dayemail form").forEach(function(f){f.addEventListener("submit",function(ev){ev.preventDefault();'
+            'var em=f.email.value.trim(),m=f.querySelector(".st-msg");if(!/^[^@\\s]+@[^@\\s]+\\.[^@\\s]+$/.test(em)){m.textContent="Enter an email address like name@example.com.";return;}'
+            'm.textContent="Sending...";fetch(f.dataset.ep,{method:"POST",mode:"no-cors",body:new URLSearchParams({email:em,optin:f.optin.checked?"yes":"no",saved:f.dataset.saved,mode:"walking",title:f.dataset.title,page:f.dataset.page})})'
+            '.then(function(){m.textContent="Sent. Check your inbox for the route.";if(window.gtag)gtag("event","email_guide",{source:"one_day",city_guide:location.pathname.split("/")[1]});},function(){m.textContent="That didn\u2019t send. Check your connection and try again.";});});});</script>'
+            ) % (e(city), e(ep), e(ids), e(title), e(page_url))
+
+
 def short_link(path, to):
     """womanownedmap.com/<path> forwards to a form or signup page (easy to say and type)."""
     html = ('<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><title>Woman-Owned Map</title>'
@@ -378,6 +401,15 @@ def main():
         if r.get("city_guide"):
             by_city.setdefault(r["city_guide"], []).append(r)
     guides = {g: rs for g, rs in by_city.items() if len(rs) >= 2}
+    cid_of = lambda r: cat_of(r)[0]
+    DAYS = {}
+    for g, rs in guides.items():
+        pin = [x for x in re.split(r"[,\s]+", (city_info.get(g, {}).get("day_stops") or "")) if x]
+        d = oneday.plan_day(rs, cid_of, pin)
+        if d:
+            DAYS[g] = d
+    IN_DAY = {r["listing_id"]: g for g, d in DAYS.items() for _, r in d}
+    geo_places = [r for r in places if oneday.pt(r)]
 
     def cname(g):
         c = city_info.get(g, {})
@@ -400,6 +432,8 @@ def main():
         shutil.rmtree(SITE)
     os.makedirs(SITE)
     shutil.copytree(os.path.join(ROOT, "app"), os.path.join(SITE, "assets"))
+    with open(os.path.join(SITE, "assets", "config.js"), "a") as f:   # which cities have a one-day route, for the map app
+        f.write("\nwindow.WO_DAYS = %s;\n" % json.dumps({g: [x["listing_id"] for _, x in d] for g, d in DAYS.items()}))
     ARTS = load_articles()
     json.dump([{k: a.get(k, "") for k in ("url", "title", "creator_name", "creator_handle", "creator_site", "city_guide", "listing_ids", "summary")} for a in ARTS],
               open(os.path.join(SITE, "assets", "articles.json"), "w"), ensure_ascii=False)
@@ -466,6 +500,9 @@ def main():
         body = ['<nav class="st-crumbs"><a href="/">Woman-Owned Map</a> › <a href="/cities/">City guides</a> › %s</nav>' % e(name),
                 '<section class="st-hero"><h1>Woman-owned %s</h1><p class="st-answer">%s</p>%s</section>'
                 % (e(place_name), e(answer), ('<p class="st-lede">%s</p>' % e(c["intro"])) if c.get("intro") else "")]
+        if g in DAYS:
+            body.append('<section class="st-day-cta"><h2>Only have a day in %s?</h2><p>%s</p><p><a href="/%s/one-day/">See the one-day walking route</a></p></section>'
+                        % (e(name), e("A walkable day of woman-owned places, from %s to %s." % (DAYS[g][0][1]["name"], DAYS[g][-1][1]["name"])), g))
         share = media_url(c.get("hero_photo_url"))
         if c.get("siren_guide_url"):
             gm = guidemap.make(g, name, [r for r in rs + [o for o in others if o.get("city_guide") == g and o.get("listing_type") == "Tour"] if r.get("lat") and r.get("lng")], os.path.join(SITE, "assets", "guidemaps"),
@@ -505,6 +542,41 @@ def main():
         urls.append("/%s/" % g)
         write("/embed/%s/" % g, embeds.city_page(DOMAIN, g, name, region, rs, place_url, CARTO_KEY, S.get("google_analytics_id", "")))
 
+    # --- one-day walking routes ---
+    for g, day in sorted(DAYS.items()):
+        c = city_info.get(g, {})
+        name = cname(g)
+        stops = [x for _, x in day]
+        intro = c.get("day_intro") or ("A walkable day of woman-owned places in %s: %s, with every stop a short walk from the last. Save it to your phone before you go."
+                                       % (name, ", then ".join(["%s for %s" % (x["name"], lab.lower()) if lab in ("Morning", "Lunch", "Evening") else x["name"] for lab, x in day[:3]]) + (" and more" if len(day) > 3 else "")))
+        h1 = c.get("day_title") or ("A woman-owned day in %s" % name)
+        items, prev = [], None
+        for lab, x in day:
+            p = oneday.pt(x)
+            leg = ('<p class="st-leg">%s from %s</p>' % (oneday.walk_label(oneday.km(prev[1], p)), e(prev[0]))) if prev else ""
+            prev = (x["name"], p)
+            items.append('<li class="st-stop">%s<p class="st-eyebrow">%s · %s</p><h2><a href="%s">%s</a></h2>%s%s%s</li>'
+                         % (leg, e(lab), e(cat_of(x)[1]), place_url(x), e(x["name"]), owner_line(x),
+                            ('<p>%s</p>' % e(x["short_description"])) if x.get("short_description") else "",
+                            ('<p><b>Don\'t miss:</b> %s</p>' % e(x["why_visit"])) if x.get("why_visit") else ""))
+        total = sum(oneday.walk_min(oneday.km(oneday.pt(a), oneday.pt(b))) for a, b in zip(stops, stops[1:]))
+        ids = ".".join(x["listing_id"] for x in stops)
+        body = ['<nav class="st-crumbs"><a href="/">Woman-Owned Map</a> › <a href="/cities/">City guides</a> › <a href="/%s/">%s</a> › One day</nav>' % (g, e(name)),
+                '<section class="st-hero"><p class="st-eyebrow">One-day walking route · %d stops · about %d minutes of walking</p><h1>%s</h1><p class="st-lede">%s</p>'
+                '<p class="st-btns"><a class="st-btn" href="%s" rel="noopener">Open the route in Google Maps</a> <a class="st-btn st-ghost" href="#st-dayemail">Email it to me</a></p></section>'
+                % (len(stops), total, e(h1), e(intro), e(oneday.maps_route(stops))),
+                '<ol class="st-day">%s</ol>' % "".join(items),
+                day_email(name, ids, "A woman-owned day in " + name, DOMAIN + "/%s/" % g),
+                '<section><h2>Want more than a day?</h2><p>The <a href="/%s/">woman-owned %s guide</a> has %s, with a map and the owners\' names.</p></section>' % (g, e(name), plural(len(guides[g]), "place"))]
+        ld = [crumbs([("Woman-Owned Map", "/"), ("City guides", "/cities/"), (name, "/%s/" % g), ("One day", "/%s/one-day/" % g)]),
+              {"@context": "https://schema.org", "@type": "TouristTrip", "name": h1, "description": intro,
+               "itinerary": {"@type": "ItemList", "numberOfItems": len(stops),
+                             "itemListElement": [{"@type": "ListItem", "position": i + 1, "item": {"@type": cat_of(x)[2], "name": x["name"], "url": DOMAIN + place_url(x)}} for i, x in enumerate(stops)]}}]
+        u = "/%s/one-day/" % g
+        write(u, page(u, "%s: a walking route through %d woman-owned places" % (h1, len(stops)), intro[:300], "\n".join(body), ld, noapp=True,
+                      image=media_url(c.get("hero_photo_url")) or media_url(stops[0].get("photo_url"))))
+        urls.append(u)
+
     # --- place pages ---
     seen = set()
     for r in rows:
@@ -539,14 +611,28 @@ def main():
         elif r.get("google_place_id"):
             links.append('<a href="https://www.google.com/maps/search/?api=1&query=%s&query_place_id=%s" rel="noopener">Google Maps</a>' % (e(r["name"]), e(r["google_place_id"])))
         more = ""
-        if g:
-            near = [x for x in guides[g] if x is not r][:6]
+        near_all = oneday.nearby(r, geo_places, n=999) if r.get("listing_type") == "Place" else []
+        near = near_all[:6]
+        if len(near) >= 2:
+            walk = oneday.afternoon(r, near, cid_of)
+            items = "".join('<li><a href="%s">%s</a> <span>%s · %s</span></li>' % (place_url(x), e(x["name"]), e(cat_of(x)[1]), oneday.walk_label(d)) for d, x in near)
+            plan = ""
+            if walk:
+                plan = ('<p class="st-plan"><b>Make an afternoon of it:</b> start at %s, then walk to %s. <a href="%s" rel="noopener">Walking route in Google Maps</a></p>'
+                        % (e(r["name"]), " and ".join(e(x["name"]) for x in walk[1:]), e(oneday.maps_route(walk))))
+            day = ('<p><a href="/%s/one-day/">%s is a stop on our one-day route through %s</a></p>' % (IN_DAY[r["listing_id"]], e(r["name"]), e(cname(IN_DAY[r["listing_id"]])))) if r["listing_id"] in IN_DAY else ""
+            more = '<section class="st-near"><h2>Woman-owned places nearby</h2><ul class="st-nearby">%s</ul>%s%s%s</section>' % (
+                items, plan, day, ('<p><a href="/%s/">See the full %s guide</a></p>' % (g, e(cname(g)))) if g else "")
+        elif g:
+            others_in = [x for x in guides[g] if x is not r][:6]
             more = '<section><h2>More woman-owned places in %s</h2><ul class="st-links">%s</ul><p><a href="/%s/">See the full %s guide</a></p></section>' % (
-                e(cname(g)), "".join('<li><a href="%s">%s</a></li>' % (place_url(x), e(x["name"])) for x in near), g, e(cname(g)))
+                e(cname(g)), "".join('<li><a href="%s">%s</a></li>' % (place_url(x), e(x["name"])) for x in others_in), g, e(cname(g)))
         qa = [("Is %s woman-owned?" % r["name"],
                "Yes. %s is at least 50%% owned by women%s. It is listed on the Woman-Owned Map by Wanderful, a free directory of woman-owned places to visit." % (r["name"], (", and is owned by " + r["founder"]) if r.get("founder") else ""))]
         if r.get("listing_type") == "Place" and where:
             qa.append(("Where is %s?" % r["name"], "%s is in %s%s." % (r["name"], where, (", at " + r["address"]) if r.get("address") else "")))
+        if len(near) >= 2:
+            qa.append(("What woman-owned places are near %s?" % r["name"], "Within a short walk: %s." % ", ".join("%s (%s)" % (x["name"], oneday.walk_label(d)) for d, x in near[:4])))
         if g:
             qa.append(("What other woman-owned places are in %s?" % cname(g), "The Woman-Owned Map lists %d woman-owned places in %s, including %s." % (len(guides[g]), cname(g), ", ".join([x["name"] for x in guides[g] if x is not r][:3]))))
         pa = [a for a in arts_for_place(r.get("listing_id", "")) if not VID_RE.search(a.get("url", ""))]
@@ -569,8 +655,14 @@ def main():
             desc += " See it on the Woman-Owned Map%s." % ((", with %d more woman-owned places in %s" % (len(guides[g]) - 1, cname(g))) if g else "")
         if r.get("founder"):
             desc = "Woman-owned, by %s. %s" % (r["founder"], desc)
+        if len(near) >= 2:
+            nd = " Nearby: %s." % ", ".join("%s (%s)" % (x["name"], oneday.walk_label(d)) for d, x in near[:3])
+            desc = (desc if len(desc) + len(nd) <= 300 else desc[:max(0, 297 - len(nd))].rsplit(" ", 1)[0] + "...") + nd
         attrs = ('data-city="%s" ' % e(g) if g else 'data-view="browse" ') + 'data-place="%s"' % e(r["listing_id"])
         title = "%s, %s: woman-owned %s" % (r["name"], r["city"], noun_of(r)) if r.get("city") and r.get("listing_type") == "Place" else "%s: woman-owned %s" % (r["name"], noun_of(r))
+        if len(near) >= 3 and r.get("city"):
+            t2 = "%s, %s: woman-owned, plus %d more nearby" % (r["name"], r["city"], len(near_all))
+            title = t2 if len(t2) <= 70 else title
         if len(title) + 18 <= 65:
             title += " | Woman-Owned Map"
         faq = {"@context": "https://schema.org", "@type": "FAQPage", "mainEntity": [{"@type": "Question", "name": q, "acceptedAnswer": {"@type": "Answer", "text": a}} for q, a in qa]}

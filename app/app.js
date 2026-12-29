@@ -121,6 +121,8 @@ function gmaps(r){
 function gdir(r){return "https://www.google.com/maps/dir/?api=1&destination="+encodeURIComponent(q4(r))+(r.google_place_id?"&destination_place_id="+encodeURIComponent(r.google_place_id):"");}
 var useMiles = /^(US|GB|LR|MM)$/.test(((navigator.language||"en-US").split("-")[1]||"US").toUpperCase());
 function km(a,b,c,d){var R=6371,t=Math.PI/180,x=Math.sin((c-a)*t/2),y=Math.sin((d-b)*t/2); return 2*R*Math.asin(Math.sqrt(x*x+Math.cos(a*t)*Math.cos(c*t)*y*y));}
+function walkMin(k){ return Math.max(1, Math.round(k*1.3/4.8*60)); }
+function walkLabel(k){ var m=walkMin(k); return m<=40 ? m+" min walk" : fmtDist(k); }
 function fmtDist(k){var v=useMiles?k*0.621371:k; return (v<10?v.toFixed(1):Math.round(v).toLocaleString())+(useMiles?" mi":" km");}
 function geo(r){return isFinite(r.lat)&&isFinite(r.lng)&&!(r.lat===0&&r.lng===0);}
 function cat(r){return CATS[r.category]||CATS["Things to do"];}
@@ -322,7 +324,7 @@ function card(r){
 }
 function row(r, extra){
   return '<div class="wo-row" data-open="'+esc(r.listing_id)+'" role="button" tabindex="0">'+stamp(r,{nopm:1})+
-    '<div style="min-width:0"><b>'+esc(r.name)+'</b><span>'+esc(cat(r).short)+' \u00b7 '+esc(where(r))+(r._d!=null&&S.me&&isFinite(r._d)?' \u00b7 '+fmtDist(r._d):'')+'</span></div>'+(extra||heart(r).replace("wo-heart","wo-heart wo-inl"))+'</div>';
+    '<div style="min-width:0"><b>'+esc(r.name)+'</b><span>'+esc(cat(r).short)+' \u00b7 '+esc(where(r))+(r._walk?' \u00b7 '+esc(r._walk):(r._d!=null&&S.me&&isFinite(r._d)?' \u00b7 '+fmtDist(r._d):''))+'</span></div>'+(extra||heart(r).replace("wo-heart","wo-heart wo-inl"))+'</div>';
 }
 function photoFirst(a){ return a.slice().sort(function(x,y){ return ((y.photo_url?1:0)-(x.photo_url?1:0)); }); }
 function fmtAdded(d){ var t=new Date(d+"T12:00:00"); return isNaN(t)?"New":t.toLocaleDateString(undefined,{month:"short",day:"numeric"}); }
@@ -722,8 +724,10 @@ function viewCity(){
     '<div class="wo-citystats">'+secs.slice(0,4).map(function(x){return '<button type="button" data-jump="sec-'+x.s.id+'"><b>'+x.rows.length+'</b><span>'+esc(x.s.title)+'</span></button>';}).join("")+'</div>'+
   '</div></section><div class="wo-in">';
   var gids=rows.filter(geo).slice(0,30).map(function(r){return r.listing_id;}).join(".");
-  h+='<section class="wo-emailme wo-guidemail" id="wo-guidemail" hidden><div><span class="wo-eyebrow">Planning a trip?</span><h3>Get the '+esc(cityName(g))+' guide in your inbox</h3><p class="wo-small" style="color:#C8DDE2">We\u2019ll email you the top woman-owned places in '+esc(cityName(g))+' with a walking route in Google Maps, so it\u2019s on your phone when you land.</p></div>'+
-     emailFields("Email me the guide").replace('<form class="wo-listform"','<form class="wo-listform" data-saved="'+esc(gids)+'" data-title="Woman-owned '+esc(cityName(g))+'" data-mode="walking"')+'</section>';
+  var D=window.WO_DAYS||{};
+  if (D[g]&&D[g].length) h+='<section class="wo-sec wo-daycta"><a class="wo-daycard" href="/'+esc(g)+'/one-day/"><span class="wo-eyebrow">'+ico("map")+' One-day walking route</span><b>Only have a day in '+esc(cityName(g))+'?</b><span>'+D[g].length+' woman-owned stops, each a short walk from the last. See the route '+ico("right")+'</span></a></section>';
+  h+='<section class="wo-emailme wo-guidemail" id="wo-guidemail"><div><span class="wo-eyebrow">Planning a trip?</span><h3>Get the '+esc(cityName(g))+' guide in your inbox</h3><p class="wo-small" style="color:#C8DDE2">We\u2019ll email you the top woman-owned places in '+esc(cityName(g))+' with a walking route in Google Maps, so it\u2019s on your phone when you land.</p></div>'+
+     emailFields("Email me the guide").replace('<form class="wo-listform"','<form class="wo-listform" data-src="city" data-saved="'+esc(gids)+'" data-title="Woman-owned '+esc(cityName(g))+'" data-mode="walking"')+'</section>';
   h+=citySiren(g,c);
   /* hub + deals sit side by side in one row when there are no local deals to list */
   var hubH=cityHub(g,c), dealH=cityDeals(g,rows), localDeals=rows.filter(function(r){return r.member_deal;}).length;
@@ -805,7 +809,7 @@ function sendList(e){
   if (!C.listEndpoint || /^PASTE_/.test(C.listEndpoint)){ msg.textContent="On the live site, this emails you the list with route links. (The email service isn\u2019t connected in this preview.)"; return; }
   var body=new URLSearchParams({email:v, optin:f.querySelector('[name="optin"]').checked?"yes":"no", saved:f.getAttribute("data-saved")||S.saved.join("."), mode:f.getAttribute("data-mode")||S.mode, title:f.getAttribute("data-title")||"", page:shareBase()});
   msg.textContent="Sending\u2026";
-  fetch(C.listEndpoint,{method:"POST",mode:"no-cors",body:body}).then(function(){ track(f.getAttribute("data-title")?"email_guide":"email_list",{city_guide:S.city||""}); msg.textContent=f.getAttribute("data-title")?"Sent. Check your inbox for the guide.":"Sent. Check your inbox for your woman-owned list."; toast(ico("mail")+(f.getAttribute("data-title")?" Guide sent to ":" List sent to ")+esc(v)); var n=f.closest(".wo-nudge"); if(n) setTimeout(function(){n.remove();},1600); try{localStorage.setItem("wo-nudged","1");}catch(x){} },function(){ msg.textContent="That didn\u2019t send. Check your connection and try again."; });
+  fetch(C.listEndpoint,{method:"POST",mode:"no-cors",body:body}).then(function(){ track(f.getAttribute("data-title")?"email_guide":"email_list",{city_guide:S.city||(BYID[S.openId]||{}).city_guide||"", source:f.getAttribute("data-src")||"list"}); msg.textContent=f.getAttribute("data-title")?"Sent. Check your inbox for the guide.":"Sent. Check your inbox for your woman-owned list."; toast(ico("mail")+(f.getAttribute("data-title")?" Guide sent to ":" List sent to ")+esc(v)); var n=f.closest(".wo-nudge"); if(n) setTimeout(function(){n.remove();},1600); try{localStorage.setItem("wo-nudged","1");}catch(x){} },function(){ msg.textContent="That didn\u2019t send. Check your connection and try again."; });
 }
 function viewSaved(){
   var rows=S.saved.map(function(id){return BYID[id];}).filter(Boolean);
@@ -833,6 +837,29 @@ function viewSaved(){
 
 /* ---------- detail sheet ---------- */
 var sheetFrom=null;
+/* r plus up to two nearby places of other kinds, all within about a 15-minute walk: an easy afternoon */
+function afternoonPlan(r, near){
+  var kinds={}, picks=[]; kinds[cat(r).short]=1;
+  near.forEach(function(x){ if (picks.length<2 && x._n<=1 && !kinds[cat(x).short]){ kinds[cat(x).short]=1; picks.push(x); } });
+  if (!picks.length) return "";
+  var stops=[r].concat(picks), u=routeUrls(stops,"walking")[0];
+  return '<div class="wo-info wo-plan"><div>'+ico("near")+'<span><b>Make an afternoon of it.</b> Start here, then walk to '+picks.map(function(x){return '<a href="#place-'+esc(x.listing_id)+'" data-open="'+esc(x.listing_id)+'">'+esc(x.name)+'</a>';}).join(" and ")+'.</span></div>'+
+    '<div class="wo-quick">'+(u?'<a class="wo-btn wo-sm" href="'+esc(u.href)+'" target="_blank" rel="noopener">Walking route in Google Maps '+ico("ext")+'</a>':'')+
+    '<button class="wo-btn wo-sm" type="button" data-saveall="'+esc(stops.map(function(x){return x.listing_id;}).join("."))+'">'+ico("heart")+' Save all '+stops.length+'</button></div></div>';
+}
+function dayLink(r){
+  var D=window.WO_DAYS||{}, g=r.city_guide;
+  if (!g || !D[g] || D[g].indexOf(r.listing_id)<0) return "";
+  return '<a class="wo-btn" href="/'+esc(g)+'/one-day/">'+ico("map")+' A stop on our one-day '+esc(cityName(g))+' route</a>';
+}
+/* every place in a city guide asks once, right on the page: no saving needed first */
+function guideEmail(r){
+  var g=r.city_guide; if (!g || !CITYLIST.some(function(c){return c.slug===g;})) return "";
+  var ids=DATA.filter(function(x){return x.city_guide===g && geo(x);}).slice(0,30).map(function(x){return x.listing_id;});
+  if (ids.indexOf(r.listing_id)<0) ids.unshift(r.listing_id);
+  return '<section class="wo-emailme wo-placemail"><div><span class="wo-eyebrow">Going to '+esc(cityName(g))+'?</span><h3>Get the '+esc(cityName(g))+' guide in your inbox</h3><p class="wo-small" style="color:#C8DDE2">'+esc(r.name)+' and the other woman-owned places in '+esc(cityName(g))+', with a walking route in Google Maps.</p></div>'+
+    emailFields("Email me the guide").replace('<form class="wo-listform"','<form class="wo-listform" data-src="place" data-saved="'+esc(ids.slice(0,30).join("."))+'" data-title="Woman-owned '+esc(cityName(g))+'" data-mode="walking"')+'</section>';
+}
 function openDetail(id){
   if (BYID[id]){ trackView("place-"+id, "/places/"+id+"/", BYID[id].name); track("view_place",{place_id:id, place_name:BYID[id].name, city_guide:BYID[id].city_guide||""}); }
   var r=BYID[id]; if(!r) return; S.openId=id;
@@ -863,7 +890,8 @@ function openDetail(id){
    tipsBlock(r)+
    '<div id="wo-arts-place" data-id="'+esc(r.listing_id)+'"></div>'+
    (C.articleFormUrl?'<p class="wo-partnerline">'+ico("compass")+'<span>Wrote about or filmed '+esc(r.name)+'? <a href="'+esc(C.articleFormUrl+'?usp=pp_url&entry.1531451489='+encodeURIComponent(r.name)+'&entry.285218454='+encodeURIComponent([r.city,r.region].filter(Boolean).join(", ")))+'" target="_blank" rel="noopener">Share your article or Reel</a> and we may feature it here, with a link back to you.</span></p>':'')+
-   (near.length?'<div style="display:grid;gap:8px"><span class="wo-eyebrow">Woman-owned nearby</span>'+near.map(function(x){x._d=x._n; var hold=S.me; S.me=S.me||{}; var out=row(x); S.me=hold; return out;}).join("")+'</div>':'')+
+   (near.length?'<div style="display:grid;gap:8px"><span class="wo-eyebrow">Woman-owned nearby</span>'+near.map(function(x){x._walk=walkLabel(x._n); var out=row(x); delete x._walk; return out;}).join("")+afternoonPlan(r, near)+'</div>':'')+
+   dayLink(r)+guideEmail(r)+
    (r.city_guide&&CITYLIST.some(function(c){return c.slug===r.city_guide;})&&S.view!=="city"?'<button class="wo-btn" type="button" data-city="'+esc(r.city_guide)+'">'+ico("city")+' Open the '+esc(cityName(r.city_guide))+' guide</button>':'')+
    '<p class="wo-small">Hours and reviews come from Google Maps.</p>'+(C.updateUrl&&r.listing_type!=="Online"||C.updateUrl?'<p class="wo-small wo-claim">'+ico("user")+' <span>Own this business? <a href="'+esc(C.updateUrl)+'" target="_blank" rel="noopener">Update your listing</a> to add photos, your name and a deal for Wanderful members.</span></p>':'')+reportBlock(r)+'</div>'; loadArts(); fillArts();
   sh.hidden=false; sc.hidden=false; lift(true); sh.scrollTop=0;
@@ -1206,6 +1234,7 @@ root.addEventListener("click",function(e){
   var d=t.dataset;
   if (d.area){ var cc=cityCenter(d.area); closeDetail(true); if(cc) setMe(cc, cityName(d.area)); return; }
   if (d.heart){ e.preventDefault(); e.stopPropagation(); toggleSave(d.heart,t); return; }
+  if (d.saveall){ e.preventDefault(); var ids=d.saveall.split(".").filter(function(i){return BYID[i] && !isSaved(i);}); ids.forEach(function(i){ toggleSave(i); }); track("save_afternoon",{place_id:S.openId||"", count:ids.length}); t.innerHTML=ico("heart")+" Saved to your list"; t.disabled=true; return; }
   if (e.target.closest(".wo-askphoto") && d.open){ openDetail(d.open); setTimeout(function(){ var fm=document.getElementById("wo-tipform"); if(fm) fm.scrollIntoView({behavior:"smooth",block:"center"}); },420); return; }
   if (d.unsave){ e.preventDefault(); toggleSave(d.unsave); render(); return; }
   if (t.hasAttribute("data-close")){ closeDetail(); return; }
