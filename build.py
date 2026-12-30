@@ -183,7 +183,7 @@ def page(path, title, desc, body, jsonld=None, app_attrs="", noapp=False, image=
 <meta name="description" content="%(desc)s">
 <link rel="canonical" href="%(canon)s">
 <meta property="og:type" content="website">
-<meta property="og:site_name" content="Woman-Owned Map by Wanderful">
+<meta property="og:site_name" content="Woman-Owned Map">
 <meta property="og:title" content="%(title)s">
 <meta property="og:description" content="%(desc)s">
 <meta property="og:url" content="%(canon)s">
@@ -461,7 +461,7 @@ def main():
     body.append('<section><h2>Woman-owned tours, trip companies and travel brands</h2>%s</section>' % "".join(
         '<h3>%s</h3><ul class="st-links">%s</ul>' % (e(t), "".join('<li><a href="%s">%s</a></li>' % (place_url(r), e(r["name"])) for r in sorted(rs, key=lambda x: x["name"].lower())))
         for t, rs in sorted(by_type.items())))
-    home_ld = [{"@context": "https://schema.org", "@type": "WebSite", "name": "Woman-Owned Map", "url": DOMAIN + "/",
+    home_ld = [{"@context": "https://schema.org", "@type": "WebSite", "name": "Woman-Owned Map", "alternateName": ["Woman Owned Map", "The Woman-Owned Map"], "url": DOMAIN + "/",
                 "publisher": {"@type": "Organization", "name": "Wanderful", "url": "https://sheswanderful.com", "logo": DOMAIN + "/assets/logo.png",
                               "sameAs": ["https://www.instagram.com/womanownedmap", "https://sheswanderful.com"]}}]
     write("/", page("/", "Woman-Owned Map: woman-owned places to visit, by city | Wanderful",
