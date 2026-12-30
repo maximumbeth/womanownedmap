@@ -778,3 +778,17 @@
 .wo-sirenfeature span{font-size:15px;opacity:.9;max-width:62ch}
 #wo-app .wo-sirenfeature .wo-sirencta{font-weight:700;opacity:1;color:#F6A3B8;margin-top:4px}
 .wo-sirenfeature:hover{background:#123842}
+
+/* city guide: hub + deals in one compact row */
+#wo-app .wo-cityduo{grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;padding-block:24px 0;align-items:stretch}
+#wo-app .wo-cityduo .wo-hub{margin-top:0;height:100%}
+#wo-app .wo-cityduo .wo-hub.hasimg{grid-template-columns:minmax(0,38%) minmax(0,1fr);grid-template-rows:1fr auto;gap:0 18px;align-items:stretch}
+#wo-app .wo-cityduo .wo-hub.hasimg img{grid-row:1 / span 2;min-height:0;height:100%}
+#wo-app .wo-cityduo .wo-hub.hasimg > div{padding:18px 18px 0 0;align-self:end}
+#wo-app .wo-cityduo .wo-hub.hasimg > a{margin:12px 18px 18px 0;justify-self:start;align-self:start}
+#wo-app .wo-cityduo .wo-citydeals,#wo-app .wo-cityduo .wo-dealband{height:100%}
+#wo-app .wo-cityduo .wo-dealband{padding:18px 20px;gap:10px;align-content:center}
+#wo-app .wo-cityduo .wo-dealband h2{font-size:22px;margin:2px 0 4px}
+#wo-app .wo-cityduo .wo-dealband p{font-size:15px}
+@media (max-width:860px){#wo-app .wo-cityduo{grid-template-columns:1fr}}
+@media (max-width:640px){#wo-app .wo-cityduo .wo-hub.hasimg{grid-template-columns:1fr;grid-template-rows:auto}#wo-app .wo-cityduo .wo-hub.hasimg img{grid-row:auto;height:150px}#wo-app .wo-cityduo .wo-hub.hasimg > div{padding:14px 16px 4px}#wo-app .wo-cityduo .wo-hub.hasimg > a{margin:0 16px 16px}}

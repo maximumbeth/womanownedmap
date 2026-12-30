@@ -725,8 +725,10 @@ function viewCity(){
   h+='<section class="wo-emailme wo-guidemail" id="wo-guidemail" hidden><div><span class="wo-eyebrow">Planning a trip?</span><h3>Get the '+esc(cityName(g))+' guide in your inbox</h3><p class="wo-small" style="color:#C8DDE2">We\u2019ll email you the top woman-owned places in '+esc(cityName(g))+' with a walking route in Google Maps, so it\u2019s on your phone when you land.</p></div>'+
      emailFields("Email me the guide").replace('<form class="wo-listform"','<form class="wo-listform" data-saved="'+esc(gids)+'" data-title="Woman-owned '+esc(cityName(g))+'" data-mode="walking"')+'</section>';
   h+=citySiren(g,c);
-  h+=cityHub(g,c);
-  h+=cityDeals(g,rows);
+  /* hub + deals sit side by side in one row when there are no local deals to list */
+  var hubH=cityHub(g,c), dealH=cityDeals(g,rows), localDeals=rows.filter(function(r){return r.member_deal;}).length;
+  if (hubH && dealH && !localDeals) h+='<section class="wo-sec wo-cityduo">'+hubH+dealH.replace('<section class="wo-sec wo-citydeals">','<div class="wo-citydeals">').replace(/<\/section>$/,'</div>')+'</section>';
+  else h+=hubH+dealH;
   var mapped=rows.filter(geo).length, legend={};
   rows.forEach(function(r){ if(!geo(r)) return; var k=cat(r); legend[k.short]=legend[k.short]||{c:k.c,n:0}; legend[k.short].n++; });
   h+='<div class="wo-citycols"><aside class="wo-cityaside" id="wo-citymap-box" aria-label="Map of this guide"><div class="wo-cityside">'+
